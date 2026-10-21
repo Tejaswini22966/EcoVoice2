@@ -1,0 +1,1716 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EcoVoice – Report for the Planet</title>
+  <meta name="description"
+    content="EcoVoice — Report environmental problems in your community. Track air pollution, water contamination, deforestation, and more. Join the movement for a greener planet." />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet" />
+
+  <style>
+    /* ========== LANDING PAGE OVERRIDES ========== */
+    body { overflow-x: hidden; }
+
+    /* ===== NAV ===== */
+    .land-nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 3rem;
+      height: 72px;
+      transition: background 0.4s ease, box-shadow 0.4s ease, backdrop-filter 0.4s;
+    }
+
+    .land-nav.scrolled {
+      background: rgba(12, 26, 18, 0.96);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      box-shadow: 0 1px 0 rgba(255,255,255,0.04), 0 4px 20px rgba(0,0,0,0.4);
+    }
+
+    .land-nav-brand {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.04em;
+      background: linear-gradient(135deg, #78B982 0%, #16845B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .land-nav-brand .nav-leaf {
+      -webkit-text-fill-color: initial;
+      font-size: 1.3rem;
+    }
+
+    .land-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .land-nav-links a {
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      color: rgba(237,245,239,0.75);
+      transition: all 0.2s;
+    }
+
+    .land-nav-links a:hover {
+      color: #EDF5EF;
+      background: rgba(255,255,255,0.06);
+    }
+
+    .land-nav-right {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .nav-lang-select {
+      background: rgba(255,255,255,0.06);
+      color: rgba(237,245,239,0.75);
+      border: 1px solid rgba(255,255,255,0.1);
+      padding: 0.4rem 0.75rem;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .nav-location {
+      font-size: 0.78rem;
+      color: rgba(237,245,239,0.5);
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: var(--text-primary);
+      padding: 0.5rem;
+      border-radius: 8px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+
+    @media (max-width: 900px) {
+      .land-nav-links { display: none; }
+      .mobile-menu-btn { display: flex; align-items: center; }
+      .land-nav { padding: 0 1.25rem; }
+    }
+
+    /* ===== HERO SECTION ===== */
+    .hero-section {
+      min-height: 100vh;
+      background: var(--gradient-hero);
+      position: relative;
+      overflow-x: hidden;
+      overflow-y: visible;
+      display: flex;
+      align-items: center;
+      padding-top: 72px;
+    }
+
+    /* Background ambient orbs */
+    .hero-orb {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(90px);
+      pointer-events: none;
+    }
+    .hero-orb-1 {
+      width: 600px; height: 600px;
+      background: radial-gradient(circle, rgba(22,132,91,0.12) 0%, transparent 70%);
+      top: -150px; left: -200px;
+      animation: orbFloat 12s ease-in-out infinite;
+    }
+    .hero-orb-2 {
+      width: 450px; height: 450px;
+      background: radial-gradient(circle, rgba(120,185,130,0.08) 0%, transparent 70%);
+      bottom: -100px; right: 20%;
+      animation: orbFloat 15s ease-in-out infinite reverse;
+      animation-delay: -5s;
+    }
+    .hero-orb-3 {
+      width: 300px; height: 300px;
+      background: radial-gradient(circle, rgba(22,132,91,0.07) 0%, transparent 70%);
+      top: 40%; left: 40%;
+      animation: orbFloat 10s ease-in-out infinite;
+      animation-delay: -3s;
+    }
+
+    @keyframes orbFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-40px) scale(1.06); }
+    }
+
+    /* Grid noise texture overlay */
+    .hero-section::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(22,132,91,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(22,132,91,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      max-width: 1280px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 3rem 2.5rem;
+      display: grid;
+      grid-template-columns: 52% 48%;
+      gap: 2.5rem;
+      align-items: center;
+    }
+
+    /* ===== LEFT COLUMN ===== */
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(22,132,91,0.1);
+      border: 1px solid rgba(22,132,91,0.25);
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #78B982;
+      margin-bottom: 1.75rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      width: fit-content;
+      animation: fadeSlideIn 0.8s ease both;
+    }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .hero-brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 900;
+      font-size: clamp(3.5rem, 6vw, 6rem);
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      margin-bottom: 2rem;
+      background: linear-gradient(135deg, #EDF5EF 0%, #78B982 55%, #16845B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      animation: fadeSlideIn 0.9s ease 0.1s both;
+    }
+
+    .hero-quote {
+      font-size: clamp(1rem, 1.6vw, 1.2rem);
+      line-height: 1.75;
+      color: rgba(237,245,239,0.75);
+      max-width: 540px;
+      margin-bottom: 2.5rem;
+      font-weight: 400;
+      animation: fadeSlideIn 1s ease 0.2s both;
+      font-style: italic;
+    }
+
+    .hero-quote .accent-word {
+      color: #78B982;
+      font-style: normal;
+      font-weight: 600;
+      position: relative;
+    }
+
+    .hero-quote .accent-strong {
+      color: #EDF5EF;
+      font-style: normal;
+      font-weight: 700;
+    }
+
+    .hero-cta {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+      animation: fadeSlideIn 1s ease 0.35s both;
+    }
+
+    .hero-btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.9rem 2rem;
+      background: linear-gradient(135deg, #16845B 0%, #78B982 100%);
+      color: white;
+      font-weight: 700;
+      font-size: 0.95rem;
+      border-radius: 11px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 4px 20px rgba(22,132,91,0.4), 0 0 0 0 rgba(22,132,91,0.3);
+      transition: all 0.28s cubic-bezier(0.4,0,0.2,1);
+      font-family: 'Inter', sans-serif;
+      letter-spacing: 0.01em;
+    }
+
+    .hero-btn-primary:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(22,132,91,0.5), 0 0 0 4px rgba(22,132,91,0.15);
+      filter: brightness(1.08);
+    }
+
+    .hero-btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.875rem 1.875rem;
+      background: rgba(255,255,255,0.05);
+      color: rgba(237,245,239,0.85);
+      font-weight: 600;
+      font-size: 0.95rem;
+      border-radius: 11px;
+      border: 1.5px solid rgba(237,245,239,0.15);
+      cursor: pointer;
+      text-decoration: none;
+      transition: all 0.28s ease;
+      font-family: 'Inter', sans-serif;
+      backdrop-filter: blur(8px);
+    }
+
+    .hero-btn-secondary:hover {
+      background: rgba(255,255,255,0.1);
+      border-color: rgba(120,185,130,0.4);
+      color: #EDF5EF;
+      transform: translateY(-2px);
+    }
+
+    .hero-stats {
+      display: flex;
+      gap: 2rem;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid rgba(255,255,255,0.07);
+      animation: fadeSlideIn 1s ease 0.5s both;
+    }
+
+    .hero-stat { display: flex; flex-direction: column; gap: 0.2rem; }
+    .hero-stat-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #78B982;
+      letter-spacing: -0.03em;
+      line-height: 1;
+    }
+    .hero-stat-label { font-size: 0.78rem; color: rgba(237,245,239,0.5); font-weight: 500; }
+
+    /* ===== RIGHT COLUMN — ANIMATION ===== */
+    .hero-right {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      animation: fadeSlideIn 1s ease 0.15s both;
+    }
+
+    .hero-animation-wrap {
+      width: 100%;
+      max-width: 520px;
+      aspect-ratio: 1 / 0.92;
+      position: relative;
+      border-radius: 24px;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 45%, #0d2a1c 0%, #081710 50%, #050d09 100%);
+      border: 1px solid rgba(120,185,130,0.22);
+      box-shadow:
+        0 24px 70px rgba(0,0,0,0.65),
+        0 0 80px rgba(22,132,91,0.18);
+    }
+
+    /* Tree SVG Container */
+    .nature-tree-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Swaying Tree Canopy */
+    .tree-canopy-group {
+      transform-origin: 270px 400px;
+      animation: treeBreeze 6s ease-in-out infinite alternate;
+    }
+
+    @keyframes treeBreeze {
+      0%   { transform: rotate(0deg) skewX(0deg); }
+      50%  { transform: rotate(1.4deg) skewX(0.8deg); }
+      100% { transform: rotate(-1deg) skewX(-0.6deg); }
+    }
+
+    .canopy-layer-1 {
+      animation: layerDrift1 4s ease-in-out infinite alternate;
+      transform-origin: 270px 240px;
+    }
+
+    .canopy-layer-2 {
+      animation: layerDrift2 5s ease-in-out infinite alternate;
+      transform-origin: 270px 200px;
+    }
+
+    @keyframes layerDrift1 {
+      0%   { transform: scale(1) translateY(0); }
+      100% { transform: scale(1.025) translateY(-3px); }
+    }
+
+    @keyframes layerDrift2 {
+      0%   { transform: scale(1) translateY(0); }
+      100% { transform: scale(1.03) translateY(-4px); }
+    }
+
+    /* Sun Glow Pulse */
+    .sun-aura {
+      transform-origin: 270px 170px;
+      animation: sunPulse 5s ease-in-out infinite alternate;
+    }
+
+    @keyframes sunPulse {
+      0%   { opacity: 0.35; transform: scale(0.95); }
+      100% { opacity: 0.65; transform: scale(1.08); }
+    }
+
+    /* Floating Leaves */
+    .floating-leaf {
+      position: absolute;
+      pointer-events: none;
+      font-size: 1.15rem;
+      z-index: 5;
+      animation: leafFloat var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
+    }
+
+    @keyframes leafFloat {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) rotate(0deg) scale(0.6);
+      }
+      15% {
+        opacity: 0.9;
+      }
+      80% {
+        opacity: 0.6;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--dx, 40px), var(--dy, -160px)) rotate(var(--rot, 180deg)) scale(1.1);
+      }
+    }
+
+    /* Butterfly flight */
+    .anim-butterfly {
+      position: absolute;
+      font-size: 1.1rem;
+      z-index: 6;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+      animation: butterflyPath 12s ease-in-out infinite;
+    }
+
+    @keyframes butterflyPath {
+      0%   { transform: translate(120px, 260px) scale(0.85) rotate(5deg); opacity: 0; }
+      10%  { opacity: 1; }
+      35%  { transform: translate(190px, 160px) scale(1) rotate(-15deg); }
+      70%  { transform: translate(320px, 200px) scale(0.9) rotate(20deg); opacity: 0.95; }
+      90%  { opacity: 0.7; }
+      100% { transform: translate(390px, 120px) scale(0.8) rotate(-10deg); opacity: 0; }
+    }
+
+    /* Floating Nature Pills */
+    .tree-pill {
+      position: absolute;
+      background: rgba(14, 32, 22, 0.88);
+      border: 1px solid rgba(120, 185, 130, 0.35);
+      border-radius: 999px;
+      padding: 0.45rem 0.9rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #EDF5EF;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.45);
+      z-index: 8;
+      white-space: nowrap;
+      animation: pillFloat 4s ease-in-out infinite alternate;
+    }
+
+    .tree-pill-1 {
+      top: 8%;
+      right: 6%;
+      animation-delay: 0.5s;
+    }
+
+    .tree-pill-2 {
+      bottom: 8%;
+      left: 6%;
+      animation-delay: 1.5s;
+    }
+
+    @keyframes pillFloat {
+      0%   { transform: translateY(0); }
+      100% { transform: translateY(-7px); }
+    }
+
+    /* Glow blob inside the animation */
+    .anim-glow {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(60px);
+      pointer-events: none;
+    }
+
+    /* ===== SLIDER SECTION ===== */
+    .slider-section {
+      background: var(--bg-secondary);
+      padding: 5rem 2rem;
+      text-align: center;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .slider-track-wrap {
+      max-width: 900px;
+      margin: 2.5rem auto 0;
+      border-radius: 20px;
+      overflow: hidden;
+      border: 1px solid var(--border-color);
+      box-shadow: 0 0 60px rgba(22,132,91,0.08), var(--shadow-lg);
+    }
+
+    .slider-track {
+      display: flex;
+      width: 400%;
+      animation: slide 20s infinite;
+    }
+
+    @keyframes slide {
+      0%, 20%   { transform: translateX(0%); }
+      25%, 45%  { transform: translateX(-25%); }
+      50%, 70%  { transform: translateX(-50%); }
+      75%, 95%  { transform: translateX(-75%); }
+      100%      { transform: translateX(0%); }
+    }
+
+    .slide-item { width: 25%; position: relative; }
+    .slide-item img { width: 100%; height: 400px; object-fit: cover; display: block; }
+    .slide-caption {
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      padding: 1.5rem;
+      background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: white;
+      text-align: left;
+      line-height: 1.5;
+    }
+
+    /* ===== FEATURES SECTION ===== */
+    .features-section {
+      padding: 6rem 2rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .section-header { text-align: center; margin-bottom: 3.5rem; }
+
+    .section-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(22,132,91,0.1);
+      border: 1px solid rgba(22,132,91,0.2);
+      padding: 0.3rem 0.9rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #78B982;
+      margin-bottom: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .section-title {
+      font-size: clamp(1.75rem, 3vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.75rem;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .section-sub {
+      color: var(--text-muted);
+      font-size: 1rem;
+      max-width: 550px;
+      margin: 0 auto;
+      line-height: 1.7;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 1.75rem;
+      transition: var(--transition);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 2px;
+      background: var(--gradient-primary);
+      opacity: 0;
+      transition: opacity 0.3s;
+    }
+
+    .feature-card:hover {
+      border-color: rgba(22,132,91,0.3);
+      box-shadow: var(--shadow-glow), var(--shadow-md);
+      transform: translateY(-5px);
+    }
+
+    .feature-card:hover::before { opacity: 1; }
+
+    .feature-icon-wrap {
+      width: 48px; height: 48px;
+      background: rgba(22,132,91,0.1);
+      border: 1px solid rgba(22,132,91,0.2);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.4rem;
+      margin-bottom: 1.25rem;
+      transition: var(--transition);
+    }
+
+    .feature-card:hover .feature-icon-wrap {
+      background: rgba(22,132,91,0.18);
+      border-color: rgba(22,132,91,0.4);
+      transform: scale(1.08);
+    }
+
+    .feature-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      font-family: 'Space Grotesk', sans-serif;
+    }
+
+    .feature-desc {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+      line-height: 1.65;
+    }
+
+    /* ===== HOW IT WORKS ===== */
+    .how-section {
+      background: var(--bg-secondary);
+      padding: 6rem 2rem;
+      border-top: 1px solid var(--border-color);
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .how-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 2rem;
+      max-width: 900px;
+      margin: 3rem auto 0;
+      position: relative;
+    }
+
+    .how-step {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.875rem;
+    }
+
+    .how-step-num {
+      width: 52px; height: 52px;
+      border-radius: 50%;
+      border: 2px solid rgba(22,132,91,0.4);
+      background: rgba(22,132,91,0.08);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #78B982;
+      position: relative;
+    }
+
+    .how-step-num::after {
+      content: '';
+      position: absolute;
+      top: 50%; left: 100%;
+      width: calc(100% + 2rem);
+      height: 1px;
+      background: linear-gradient(90deg, rgba(22,132,91,0.4), transparent);
+    }
+
+    .how-step:last-child .how-step-num::after { display: none; }
+    .how-step-icon { font-size: 1.5rem; }
+    .how-step-title { font-weight: 700; font-size: 0.95rem; font-family: 'Space Grotesk', sans-serif; }
+    .how-step-desc { font-size: 0.82rem; color: var(--text-muted); line-height: 1.6; max-width: 200px; }
+
+    /* ===== EWASTE SECTION ===== */
+    .ewaste-section {
+      background: linear-gradient(135deg, #08111f 0%, #0a1020 50%, #080f18 100%);
+      padding: 6rem 2rem;
+      text-align: center;
+      border-top: 1px solid rgba(59,130,246,0.1);
+      border-bottom: 1px solid rgba(59,130,246,0.1);
+    }
+
+    .ewaste-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(59,130,246,0.1);
+      border: 1px solid rgba(59,130,246,0.25);
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--blue-400);
+      margin-bottom: 1.5rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .ewaste-title {
+      font-size: clamp(1.75rem, 4vw, 3rem);
+      font-weight: 800;
+      margin-bottom: 1rem;
+      font-family: 'Space Grotesk', sans-serif;
+      letter-spacing: -0.03em;
+    }
+
+    .ewaste-title .ewaste-highlight {
+      background: var(--gradient-ewaste);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .ewaste-cards {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1.25rem;
+      justify-content: center;
+      max-width: 860px;
+      margin: 3rem auto 0;
+    }
+
+    .ewaste-mini-card {
+      background: rgba(59,130,246,0.04);
+      border: 1px solid rgba(59,130,246,0.18);
+      border-radius: 14px;
+      padding: 1.5rem;
+      flex: 1;
+      min-width: 180px;
+      max-width: 220px;
+      transition: var(--transition);
+    }
+
+    .ewaste-mini-card:hover {
+      border-color: rgba(59,130,246,0.4);
+      background: rgba(59,130,246,0.08);
+      transform: translateY(-4px);
+      box-shadow: 0 8px 24px rgba(59,130,246,0.1);
+    }
+
+    .ewaste-mini-icon { font-size: 2rem; margin-bottom: 0.75rem; }
+    .ewaste-mini-title { font-weight: 700; margin-bottom: 0.3rem; font-family: 'Space Grotesk', sans-serif; }
+    .ewaste-mini-desc { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+    /* ===== FISHBONE ===== */
+    .fishbone-section {
+      padding: 5rem 1.5rem;
+      max-width: 1200px;
+      margin: 0 auto;
+    }
+
+    .fishbone-container {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-lg);
+      padding: 2.5rem 1.5rem;
+      box-shadow: var(--shadow-md);
+    }
+
+    .fishbone-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding-bottom: 1rem;
+    }
+
+    .fishbone-svg { min-width: 960px; height: 380px; display: block; margin: 0 auto; }
+
+    /* ===== FOOTER ===== */
+    .eco-footer {
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      padding: 4rem 2rem 2rem;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr 1fr;
+      gap: 3rem;
+    }
+
+    .footer-brand-col {}
+
+    .footer-brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 1.4rem;
+      letter-spacing: -0.04em;
+      background: var(--gradient-brand);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 0.75rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .footer-brand-leaf { -webkit-text-fill-color: initial; }
+
+    .footer-tagline {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      line-height: 1.65;
+      max-width: 260px;
+    }
+
+    .footer-col-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .footer-link {
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      transition: color 0.2s;
+    }
+
+    .footer-link:hover { color: #78B982; }
+
+    .footer-bottom {
+      max-width: 1200px;
+      margin: 2.5rem auto 0;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .footer-copy {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+    }
+
+    .footer-leaf-row {
+      display: flex;
+      gap: 0.5rem;
+      font-size: 0.9rem;
+      opacity: 0.4;
+      animation: leafSway 4s ease-in-out infinite;
+    }
+
+    @keyframes leafSway {
+      0%, 100% { transform: rotate(0deg); }
+      50% { transform: rotate(5deg); }
+    }
+
+    @media (max-width: 900px) {
+      .footer-inner { grid-template-columns: 1fr 1fr; gap: 2rem; }
+    }
+
+    @media (max-width: 560px) {
+      .footer-inner { grid-template-columns: 1fr; }
+      .footer-bottom { flex-direction: column; text-align: center; }
+    }
+
+    /* ===== HERO RESPONSIVE ===== */
+    @media (max-width: 1024px) {
+      .hero-inner {
+        grid-template-columns: 1fr;
+        padding: 3rem 2rem;
+        gap: 3rem;
+      }
+      .hero-brand { font-size: clamp(3rem, 8vw, 5rem); }
+      .hero-right { max-width: 480px; margin: 0 auto; width: 100%; }
+      .hero-animation-wrap { max-width: 480px; }
+      .land-nav-links { display: none; }
+    }
+
+    @media (max-width: 640px) {
+      .hero-inner { padding: 2rem 1.25rem; }
+      .hero-brand { font-size: 3rem; }
+      .hero-quote { font-size: 0.95rem; }
+      .hero-stats { gap: 1.25rem; }
+      .hero-animation-wrap { aspect-ratio: 1 / 1; }
+      .anim-report-card { width: 140px; }
+    }
+
+    /* ===== PULSE GREEN ===== */
+    @keyframes pulse-green {
+      0%, 100% { box-shadow: 0 4px 20px rgba(22,132,91,0.3); }
+      50% { box-shadow: 0 4px 40px rgba(22,132,91,0.6); }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== NAVIGATION ===== -->
+  <nav class="land-nav" id="landNav">
+    <a href="index.html" class="land-nav-brand">
+      <span class="nav-leaf">🌿</span>
+      EcoVoice
+    </a>
+
+    <div class="land-nav-links">
+      <a href="#features">Features</a>
+      <a href="#how-it-works">How It Works</a>
+      <a href="signin.html">Community</a>
+    </div>
+
+    <div class="land-nav-right">
+      <div class="nav-location">
+        📍 <span id="locationText">Detecting...</span>
+      </div>
+      <select id="langSelect" class="nav-lang-select" onchange="setLang(this.value)">
+        <option value="en">🌐 English</option>
+        <option value="hi">🇮🇳 हिंदी</option>
+        <option value="mr">🌿 मराठी</option>
+      </select>
+      <a href="signin.html" class="btn btn-secondary btn-sm" id="signInBtn" style="color: var(--text-primary);">Sign In</a>
+      <a href="signup.html" class="btn btn-primary btn-sm">Get Started</a>
+    </div>
+  </nav>
+
+  <!-- ===== HERO SECTION ===== -->
+  <section class="hero-section" id="heroSection">
+
+    <!-- Ambient orbs -->
+    <div class="hero-orb hero-orb-1"></div>
+    <div class="hero-orb hero-orb-2"></div>
+    <div class="hero-orb hero-orb-3"></div>
+
+    <div class="hero-inner">
+
+      <!-- LEFT: Brand + Quote + CTAs -->
+      <div class="hero-left">
+
+        <div class="hero-eyebrow">
+          <i class="fas fa-leaf"></i>
+          Environmental Action Platform
+        </div>
+
+        <h1 class="hero-brand">EcoVoice</h1>
+
+        <blockquote class="hero-quote" id="heroQuote">
+          "Let no <span class="accent-word">river</span> drown in waste, no <span class="accent-word">tree</span>
+          disappear in silence, and no cry of <span class="accent-word">nature</span> go unheard.
+          Let our voices unite to give Earth a <span class="accent-strong">cleaner tomorrow.</span>"
+        </blockquote>
+
+        <!-- Audit-required hidden elements -->
+        <span id="report_desc" style="display:none;">Report civic and environmental issues around you – Roads, Garbage, Water, and more.</span>
+        <span id="report_extra" style="display:none;">From potholes to progress, transform your locality — one photo, one report, and collective votes. When a complaint crosses 10 votes, it is instantly escalated to the regional Municipal Corporation.</span>
+
+        <div class="hero-cta">
+          <a href="signup.html" class="hero-btn-primary" id="reportIssueBtn">
+            <i class="fas fa-plus-circle"></i>
+            Report an Issue
+          </a>
+          <a href="signin.html" class="hero-btn-secondary" id="exploreCommunityBtn">
+            <i class="fas fa-users"></i>
+            Explore Community
+          </a>
+        </div>
+
+        <div class="hero-stats" id="heroStats">
+          <div class="hero-stat">
+            <span class="hero-stat-val" id="statReports">—</span>
+            <span class="hero-stat-label">Reports Filed</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-val" id="statEscalated">—</span>
+            <span class="hero-stat-label">Escalated</span>
+          </div>
+          <div class="hero-stat">
+            <span class="hero-stat-val" id="statSolved">—</span>
+            <span class="hero-stat-label">Resolved</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Majestic Tree of Life Nature Animation -->
+      <div class="hero-right">
+        <div class="hero-animation-wrap">
+
+          <!-- Sunburst & Vitality Aura -->
+          <div class="anim-glow" style="width:320px;height:320px;background:radial-gradient(circle,rgba(34,197,94,0.18) 0%,rgba(120,185,130,0.08) 50%,transparent 70%);top:15%;left:20%;"></div>
+
+          <!-- The Tree of Life SVG -->
+          <svg class="nature-tree-svg" viewBox="0 0 540 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="sunGlowGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#78B982" stop-opacity="0.35"/>
+                <stop offset="40%" stop-color="#16845B" stop-opacity="0.18"/>
+                <stop offset="100%" stop-color="#081710" stop-opacity="0"/>
+              </radialGradient>
+
+              <linearGradient id="trunkGrad" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0%" stop-color="#2c1a10"/>
+                <stop offset="35%" stop-color="#4a2e1c"/>
+                <stop offset="70%" stop-color="#5c3922"/>
+                <stop offset="100%" stop-color="#2a180e"/>
+              </linearGradient>
+
+              <linearGradient id="canopyGrad1" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#4ade80"/>
+                <stop offset="50%" stop-color="#16845b"/>
+                <stop offset="100%" stop-color="#0f3d2a"/>
+              </linearGradient>
+
+              <linearGradient id="canopyGrad2" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#78b982"/>
+                <stop offset="60%" stop-color="#14734e"/>
+                <stop offset="100%" stop-color="#0b2e1e"/>
+              </linearGradient>
+
+              <linearGradient id="canopyGrad3" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#86efac"/>
+                <stop offset="40%" stop-color="#22c55e"/>
+                <stop offset="100%" stop-color="#12573a"/>
+              </linearGradient>
+
+              <linearGradient id="soilGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#164d35"/>
+                <stop offset="30%" stop-color="#0f3826"/>
+                <stop offset="100%" stop-color="#081e14"/>
+              </linearGradient>
+
+              <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+                <feGaussianBlur stdDeviation="6" result="blur"/>
+                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+              </filter>
+            </defs>
+
+            <!-- Celestial Sun/Aura behind tree -->
+            <circle class="sun-aura" cx="270" cy="180" r="160" fill="url(#sunGlowGrad)"/>
+
+            <!-- Light ray streams -->
+            <g opacity="0.15">
+              <line x1="270" y1="180" x2="80" y2="40" stroke="#78B982" stroke-width="2" stroke-dasharray="8 6"/>
+              <line x1="270" y1="180" x2="460" y2="50" stroke="#78B982" stroke-width="2" stroke-dasharray="8 6"/>
+              <line x1="270" y1="180" x2="270" y2="20" stroke="#78B982" stroke-width="2.5" stroke-dasharray="10 8"/>
+              <line x1="270" y1="180" x2="160" y2="25" stroke="#78B982" stroke-width="1.5" stroke-dasharray="6 6"/>
+              <line x1="270" y1="180" x2="380" y2="30" stroke="#78B982" stroke-width="1.5" stroke-dasharray="6 6"/>
+            </g>
+
+            <!-- Rolling Mounds / Fertile Soil -->
+            <path d="M0 450 Q130 400 270 415 Q410 400 540 450 L540 480 L0 480 Z" fill="url(#soilGrad)"/>
+            <path d="M-20 460 Q120 425 270 432 Q420 425 560 460 L560 480 L-20 480 Z" fill="#081d13" opacity="0.8"/>
+
+            <!-- Sprouting grass and herbs at base -->
+            <g opacity="0.75">
+              <path d="M190 425 Q185 410 180 405 Q192 414 195 425" fill="#4ade80"/>
+              <path d="M210 428 Q208 412 202 406 Q214 416 215 428" fill="#78b982"/>
+              <path d="M330 426 Q334 410 340 405 Q333 416 326 426" fill="#4ade80"/>
+              <path d="M350 428 Q354 414 362 408 Q353 418 347 428" fill="#78b982"/>
+            </g>
+
+            <!-- Roots System -->
+            <g>
+              <path d="M245 425 Q210 435 170 445 Q150 450 135 452" stroke="url(#trunkGrad)" stroke-width="9" stroke-linecap="round" fill="none"/>
+              <path d="M255 425 Q235 442 205 456 Q190 462 175 466" stroke="url(#trunkGrad)" stroke-width="6" stroke-linecap="round" fill="none"/>
+              <path d="M295 425 Q330 435 370 445 Q390 450 405 452" stroke="url(#trunkGrad)" stroke-width="9" stroke-linecap="round" fill="none"/>
+              <path d="M285 425 Q305 442 335 456 Q350 462 365 466" stroke="url(#trunkGrad)" stroke-width="6" stroke-linecap="round" fill="none"/>
+            </g>
+
+            <!-- Main Trunk (Stately, Organic) -->
+            <path d="M245 430 C242 370 236 320 248 270 C253 250 258 235 270 220 C282 235 287 250 292 270 C304 320 298 370 295 430 Z"
+                  fill="url(#trunkGrad)"/>
+
+            <!-- Trunk Texture Rings / Bark Lines -->
+            <path d="M256 390 Q270 398 284 390" stroke="#3d2415" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6"/>
+            <path d="M254 350 Q270 357 286 350" stroke="#3d2415" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6"/>
+            <path d="M258 310 Q270 316 282 310" stroke="#3d2415" stroke-width="2" stroke-linecap="round" fill="none" opacity="0.6"/>
+
+            <!-- Strong Primary Branches -->
+            <!-- Left Branch -->
+            <path d="M252 260 C230 235 190 220 150 215 C135 213 120 215 110 218"
+                  stroke="url(#trunkGrad)" stroke-width="12" stroke-linecap="round" fill="none"/>
+            <path d="M185 228 C170 195 150 175 130 165"
+                  stroke="url(#trunkGrad)" stroke-width="6" stroke-linecap="round" fill="none"/>
+
+            <!-- Right Branch -->
+            <path d="M288 260 C310 235 350 220 390 215 C405 213 420 215 430 218"
+                  stroke="url(#trunkGrad)" stroke-width="12" stroke-linecap="round" fill="none"/>
+            <path d="M355 228 C370 195 390 175 410 165"
+                  stroke="url(#trunkGrad)" stroke-width="6" stroke-linecap="round" fill="none"/>
+
+            <!-- Center Upper Branches -->
+            <path d="M265 230 C258 190 240 165 225 145"
+                  stroke="url(#trunkGrad)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M275 230 C282 190 300 165 315 145"
+                  stroke="url(#trunkGrad)" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <path d="M270 220 L270 150"
+                  stroke="url(#trunkGrad)" stroke-width="7" stroke-linecap="round" fill="none"/>
+
+            <!-- ===== LIVING CANOPY GROUP (Animated Sway) ===== -->
+            <g class="tree-canopy-group">
+
+              <!-- Deep Background Canopy Layer -->
+              <g opacity="0.85">
+                <circle cx="160" cy="205" r="50" fill="#0d4730"/>
+                <circle cx="380" cy="205" r="50" fill="#0d4730"/>
+                <circle cx="270" cy="130" r="60" fill="#0b3e2a"/>
+                <circle cx="210" cy="150" r="52" fill="#0e4f35"/>
+                <circle cx="330" cy="150" r="52" fill="#0e4f35"/>
+              </g>
+
+              <!-- Middle Lush Canopy Layer (canopy-layer-1) -->
+              <g class="canopy-layer-1">
+                <!-- Left Foliage Mass -->
+                <circle cx="140" cy="195" r="48" fill="url(#canopyGrad2)"/>
+                <circle cx="175" cy="165" r="42" fill="url(#canopyGrad1)"/>
+                <circle cx="120" cy="180" r="34" fill="url(#canopyGrad3)"/>
+
+                <!-- Right Foliage Mass -->
+                <circle cx="400" cy="195" r="48" fill="url(#canopyGrad2)"/>
+                <circle cx="365" cy="165" r="42" fill="url(#canopyGrad1)"/>
+                <circle cx="420" cy="180" r="34" fill="url(#canopyGrad3)"/>
+
+                <!-- Center High Crown -->
+                <circle cx="270" cy="115" r="56" fill="url(#canopyGrad1)"/>
+                <circle cx="225" cy="130" r="44" fill="url(#canopyGrad2)"/>
+                <circle cx="315" cy="130" r="44" fill="url(#canopyGrad3)"/>
+              </g>
+
+              <!-- Forefront Vibrant Highlight Clusters (canopy-layer-2) -->
+              <g class="canopy-layer-2" filter="url(#softGlow)">
+                <!-- Highlights & Fresh Leaf Puffs -->
+                <ellipse cx="270" cy="98" rx="42" ry="34" fill="url(#canopyGrad3)" opacity="0.95"/>
+                <ellipse cx="150" cy="180" rx="36" ry="28" fill="url(#canopyGrad3)" opacity="0.9"/>
+                <ellipse cx="390" cy="180" rx="36" ry="28" fill="url(#canopyGrad3)" opacity="0.9"/>
+                <ellipse cx="215" cy="140" rx="32" ry="24" fill="#86efac" opacity="0.6"/>
+                <ellipse cx="325" cy="140" rx="32" ry="24" fill="#86efac" opacity="0.6"/>
+                <ellipse cx="270" cy="120" rx="28" ry="20" fill="#bbf7d0" opacity="0.5"/>
+              </g>
+
+              <!-- Blooming Flower Buds / Eco Seeds -->
+              <g>
+                <circle cx="150" cy="160" r="4" fill="#fde047">
+                  <animate attributeName="r" values="3.5;4.8;3.5" dur="3s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="390" cy="160" r="4" fill="#fde047">
+                  <animate attributeName="r" values="3.5;4.8;3.5" dur="3s" begin="1s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="270" cy="90" r="4.5" fill="#fde047">
+                  <animate attributeName="r" values="4;5.5;4" dur="2.5s" begin="0.5s" repeatCount="indefinite"/>
+                </circle>
+                <circle cx="205" cy="120" r="3.5" fill="#f472b6"/>
+                <circle cx="335" cy="120" r="3.5" fill="#f472b6"/>
+              </g>
+
+            </g> <!-- end tree-canopy-group -->
+
+            <!-- Little Fireflies near bottom ground -->
+            <circle cx="160" cy="415" r="2" fill="#86efac">
+              <animate attributeName="opacity" values="0.1;1;0.1" dur="2.4s" repeatCount="indefinite"/>
+              <animate attributeName="cy" values="415;400;415" dur="2.4s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="380" cy="418" r="2.5" fill="#fde047">
+              <animate attributeName="opacity" values="0.2;1;0.2" dur="3.2s" begin="1s" repeatCount="indefinite"/>
+              <animate attributeName="cy" values="418;402;418" dur="3.2s" begin="1s" repeatCount="indefinite"/>
+            </circle>
+            <circle cx="270" cy="435" r="2" fill="#86efac">
+              <animate attributeName="opacity" values="0.2;0.9;0.2" dur="2.8s" begin="0.6s" repeatCount="indefinite"/>
+            </circle>
+          </svg>
+
+          <!-- Floating Wind Leaf Particles -->
+          <div class="floating-leaf" style="left:28%; bottom:35%; --dur:7s; --delay:0s; --dx:45px; --dy:-190px; --rot:220deg;">🍃</div>
+          <div class="floating-leaf" style="left:62%; bottom:40%; --dur:9s; --delay:2s; --dx:-50px; --dy:-210px; --rot:-180deg;">🌿</div>
+          <div class="floating-leaf" style="left:40%; bottom:30%; --dur:8s; --delay:4s; --dx:35px; --dy:-220px; --rot:260deg;">🌱</div>
+          <div class="floating-leaf" style="left:72%; bottom:45%; --dur:6.5s; --delay:1.2s; --dx:-40px; --dy:-170px; --rot:190deg;">🍃</div>
+
+          <!-- Fluttering Butterfly -->
+          <div class="anim-butterfly">🦋</div>
+
+          <!-- Clean Floating Nature Metrics -->
+          <div class="tree-pill tree-pill-1">
+            <span style="font-size:1rem;">🌱</span>
+            <span><strong>14,800+</strong> Trees Protected</span>
+          </div>
+
+          <div class="tree-pill tree-pill-2">
+            <span style="font-size:1rem;">💨</span>
+            <span><strong>Clean Air</strong> Vigilance</span>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== IMAGE SLIDER ===== -->
+  <section class="slider-section" data-aos="fade-up">
+    <div class="section-eyebrow" style="margin: 0 auto 1rem;">🌿 Real Problems, Real Action</div>
+    <h2 class="section-title" id="sliderTitle">Environmental Issues Around Us</h2>
+    <p style="color:var(--text-muted);font-size:0.95rem;margin:0 auto;max-width:500px;" id="sliderSubtitle">
+      From air quality to water contamination — every issue reported is a step toward healing
+    </p>
+
+    <div class="slider-track-wrap">
+      <div class="slider-track">
+        <div class="slide-item">
+          <img src="https://images.unsplash.com/photo-1611273426858-450d8e3c9fce?w=1000&q=80" alt="River Pollution" loading="lazy"/>
+          <div class="slide-caption">💧 Toxic waste dumping chokes our fresh water channels. Report it. Force action.</div>
+        </div>
+        <div class="slide-item">
+          <img src="https://images.unsplash.com/photo-1544551763-46a013bb70d5?w=1000&q=80" alt="Ocean Plastic" loading="lazy"/>
+          <div class="slide-caption">🌊 Underwater Crisis: Over 14 million tons of plastic & toxic oil choke our oceans daily.</div>
+        </div>
+        <div class="slide-item">
+          <img src="https://images.unsplash.com/photo-1542601906990-b4d3fb778b09?w=1000&q=80" alt="Deforestation" loading="lazy"/>
+          <div class="slide-caption">🌳 Every tree illegally felled strips the Earth of its lungs. Defend our green canopy.</div>
+        </div>
+        <div class="slide-item">
+          <img src="https://images.unsplash.com/photo-1532996122724-e3c354a0b15b?w=1000&q=80" alt="E-Waste" loading="lazy"/>
+          <div class="slide-caption">♻️ E-Waste leaches lead and cadmium into groundwater. Dispose responsibly with EcoVoice.</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-top:2.5rem;">
+      <a href="signup.html" class="btn btn-primary" style="animation: pulse-green 2.5s infinite; font-size:0.95rem; padding:0.875rem 2rem;">
+        <i class="fas fa-seedling"></i>
+        Join Citizens & Report Issues
+      </a>
+    </div>
+  </section>
+
+
+  <!-- ===== HOW IT WORKS ===== -->
+  <section class="how-section" id="how-it-works" data-aos="fade-up">
+    <div class="section-header">
+      <div class="section-eyebrow" style="margin:0 auto 1rem;">⚡ Simple & Effective</div>
+      <h2 class="section-title">How EcoVoice Works</h2>
+      <p class="section-sub">From observation to resolution in four powerful steps</p>
+    </div>
+
+    <div class="how-grid">
+      <div class="how-step" data-aos="fade-up" data-aos-delay="100">
+        <div class="how-step-num">01</div>
+        <div class="how-step-icon">📸</div>
+        <div class="how-step-title">Capture & Report</div>
+        <div class="how-step-desc">Upload a geo-tagged photo and describe the environmental issue in your area</div>
+      </div>
+      <div class="how-step" data-aos="fade-up" data-aos-delay="200">
+        <div class="how-step-num">02</div>
+        <div class="how-step-icon">🗳️</div>
+        <div class="how-step-title">Community Votes</div>
+        <div class="how-step-desc">Neighbours upvote critical issues. 10+ votes trigger automatic escalation</div>
+      </div>
+      <div class="how-step" data-aos="fade-up" data-aos-delay="300">
+        <div class="how-step-num">03</div>
+        <div class="how-step-icon">⚡</div>
+        <div class="how-step-title">Escalate</div>
+        <div class="how-step-desc">Reports are forwarded to Municipal Corporation and assigned to workers</div>
+      </div>
+      <div class="how-step" data-aos="fade-up" data-aos-delay="400">
+        <div class="how-step-num">04</div>
+        <div class="how-step-icon">✅</div>
+        <div class="how-step-title">Resolve & Track</div>
+        <div class="how-step-desc">Monitor progress, get notified on updates, and celebrate environmental wins</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FISHBONE SECTION ===== -->
+  <section class="fishbone-section" data-aos="fade-up">
+    <div class="section-header" style="margin-bottom:2.5rem;">
+      <div class="section-eyebrow" style="margin:0 auto 1rem;">
+        <i class="fas fa-project-diagram"></i> Ishikawa Systemic Framework
+      </div>
+      <h2 class="section-title">
+        Root Cause Analysis: <span class="text-gradient">Why Civic Crises Persist</span>
+      </h2>
+      <p class="section-sub">
+        Explore the 6 structural failure branches — and how EcoVoice's escalation protocol systematically eliminates each bottleneck.
+      </p>
+    </div>
+
+    <div class="fishbone-container">
+      <div class="fishbone-svg-wrap">
+        <svg class="fishbone-svg" viewBox="0 0 1000 380" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <line x1="50" y1="190" x2="790" y2="190" stroke="#16845b" stroke-width="4" stroke-linecap="round"/>
+          <polygon points="790,180 810,190 790,200" fill="#16845b"/>
+
+          <rect x="800" y="130" width="185" height="120" rx="14" fill="rgba(239,68,68,0.12)" stroke="#ef4444" stroke-width="2"/>
+          <text x="892" y="162" text-anchor="middle" fill="#f87171" font-family="'Space Grotesk',sans-serif" font-weight="800" font-size="13">CRITICAL PROBLEM</text>
+          <text x="892" y="186" text-anchor="middle" fill="#ffffff" font-weight="700" font-size="12">Persistent Civic &amp;</text>
+          <text x="892" y="204" text-anchor="middle" fill="#ffffff" font-weight="700" font-size="12">Environmental Crisis</text>
+          <text x="892" y="228" text-anchor="middle" fill="#94a3b8" font-size="10">Roads · Trash · Water · Air</text>
+
+          <line x1="180" y1="60" x2="260" y2="190" stroke="#3b82f6" stroke-width="3" stroke-linecap="round"/>
+          <g class="bone-node active" id="bone-btn-gov" onclick="selectBone('gov')">
+            <rect x="80" y="30" width="200" height="42" rx="8" fill="rgba(59,130,246,0.15)" stroke="#3b82f6" stroke-width="1.5"/>
+            <text x="180" y="55" text-anchor="middle" fill="#93c5fd" font-weight="700" font-size="11.5">🏛️ Governance &amp; Escalation</text>
+          </g>
+          <line x1="140" y1="110" x2="210" y2="110" stroke="rgba(147,197,253,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="135" y="105" text-anchor="end" fill="#94a3b8" font-size="9.5">Delayed Municipal SLA</text>
+          <line x1="165" y1="150" x2="235" y2="150" stroke="rgba(147,197,253,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="160" y="145" text-anchor="end" fill="#94a3b8" font-size="9.5">Siloed Jurisdictions</text>
+
+          <line x1="390" y1="60" x2="470" y2="190" stroke="#10b981" stroke-width="3" stroke-linecap="round"/>
+          <g class="bone-node" id="bone-btn-comm" onclick="selectBone('comm')">
+            <rect x="290" y="30" width="200" height="42" rx="8" fill="rgba(16,185,129,0.15)" stroke="#10b981" stroke-width="1.5"/>
+            <text x="390" y="55" text-anchor="middle" fill="#6ee7b7" font-weight="700" font-size="11.5">👥 Collective Citizen Action</text>
+          </g>
+          <line x1="350" y1="110" x2="420" y2="110" stroke="rgba(110,231,183,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="345" y="105" text-anchor="end" fill="#94a3b8" font-size="9.5">Isolated Single Voices</text>
+          <line x1="375" y1="150" x2="445" y2="150" stroke="rgba(110,231,183,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="370" y="145" text-anchor="end" fill="#94a3b8" font-size="9.5">Citizen Apathy &amp; Cynicism</text>
+
+          <line x1="600" y1="60" x2="680" y2="190" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+          <g class="bone-node" id="bone-btn-evidence" onclick="selectBone('evidence')">
+            <rect x="500" y="30" width="200" height="42" rx="8" fill="rgba(245,158,11,0.15)" stroke="#f59e0b" stroke-width="1.5"/>
+            <text x="600" y="55" text-anchor="middle" fill="#fcd34d" font-weight="700" font-size="11.5">📍 Geo-Evidence &amp; GPS</text>
+          </g>
+          <line x1="560" y1="110" x2="630" y2="110" stroke="rgba(252,211,77,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="555" y="105" text-anchor="end" fill="#94a3b8" font-size="9.5">Vague Landmark Descriptions</text>
+          <line x1="585" y1="150" x2="655" y2="150" stroke="rgba(252,211,77,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="580" y="145" text-anchor="end" fill="#94a3b8" font-size="9.5">Unverified Complaints</text>
+
+          <line x1="180" y1="320" x2="260" y2="190" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
+          <g class="bone-node" id="bone-btn-mat" onclick="selectBone('mat')">
+            <rect x="80" y="305" width="200" height="42" rx="8" fill="rgba(168,85,247,0.15)" stroke="#a855f7" stroke-width="1.5"/>
+            <text x="180" y="330" text-anchor="middle" fill="#d8b4fe" font-weight="700" font-size="11.5">♻️ Toxic E-Waste &amp; Disposal</text>
+          </g>
+          <line x1="140" y1="270" x2="210" y2="270" stroke="rgba(216,180,254,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="135" y="275" text-anchor="end" fill="#94a3b8" font-size="9.5">Lead/Lithium in Landfills</text>
+          <line x1="165" y1="230" x2="235" y2="230" stroke="rgba(216,180,254,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="160" y="235" text-anchor="end" fill="#94a3b8" font-size="9.5">Informal Scrap Burning</text>
+
+          <line x1="390" y1="320" x2="470" y2="190" stroke="#06b6d4" stroke-width="3" stroke-linecap="round"/>
+          <g class="bone-node" id="bone-btn-res" onclick="selectBone('res')">
+            <rect x="290" y="305" width="200" height="42" rx="8" fill="rgba(6,182,212,0.15)" stroke="#06b6d4" stroke-width="1.5"/>
+            <text x="390" y="330" text-anchor="middle" fill="#67e8f9" font-weight="700" font-size="11.5">💰 Logistics &amp; Fast Funds</text>
+          </g>
+          <line x1="350" y1="270" x2="420" y2="270" stroke="rgba(103,232,249,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="345" y="275" text-anchor="end" fill="#94a3b8" font-size="9.5">Budget Approval Bottlenecks</text>
+          <line x1="375" y1="230" x2="445" y2="230" stroke="rgba(103,232,249,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="370" y="235" text-anchor="end" fill="#94a3b8" font-size="9.5">Squad Equipment Deficit</text>
+
+          <line x1="600" y1="320" x2="680" y2="190" stroke="#ec4899" stroke-width="3" stroke-linecap="round"/>
+          <g class="bone-node" id="bone-btn-sla" onclick="selectBone('sla')">
+            <rect x="500" y="305" width="200" height="42" rx="8" fill="rgba(236,72,153,0.15)" stroke="#ec4899" stroke-width="1.5"/>
+            <text x="600" y="330" text-anchor="middle" fill="#f472b6" font-weight="700" font-size="11.5">🔍 Public SLA &amp; Proof</text>
+          </g>
+          <line x1="560" y1="270" x2="630" y2="270" stroke="rgba(244,114,182,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="555" y="275" text-anchor="end" fill="#94a3b8" font-size="9.5">Closed Without Site Proof</text>
+          <line x1="585" y1="230" x2="655" y2="230" stroke="rgba(244,114,182,0.4)" stroke-width="1.5" stroke-dasharray="3 3"/>
+          <text x="580" y="235" text-anchor="end" fill="#94a3b8" font-size="9.5">Zero Citizen Feedback Loop</text>
+        </svg>
+      </div>
+      <div id="fishboneDetailBox" class="fishbone-detail-card"></div>
+    </div>
+  </section>
+
+  <!-- ===== FEATURES ===== -->
+  <section class="features-section" id="features">
+    <div class="section-header" data-aos="fade-up">
+      <div class="section-eyebrow" style="margin:0 auto 1rem;">🌿 Platform Capabilities</div>
+      <h2 class="section-title">Why <span class="text-gradient">EcoVoice?</span></h2>
+      <p class="section-sub">A platform built by the community, for the community — powered by collective action</p>
+    </div>
+
+    <div class="features-grid">
+      <div class="feature-card" data-aos="fade-up" data-aos-delay="100">
+        <div class="feature-icon-wrap">📸</div>
+        <h3 class="feature-title">Photo Evidence</h3>
+        <p class="feature-desc">Upload geo-tagged photos as proof. Our system extracts location metadata from your image for verified reporting.</p>
+      </div>
+      <div class="feature-card" data-aos="fade-up" data-aos-delay="200">
+        <div class="feature-icon-wrap">🗳️</div>
+        <h3 class="feature-title">Community Voting</h3>
+        <p class="feature-desc">Upvote critical issues. Reports with 10+ votes get escalated to authorities automatically.</p>
+      </div>
+      <div class="feature-card" data-aos="fade-up" data-aos-delay="300">
+        <div class="feature-icon-wrap">🗺️</div>
+        <h3 class="feature-title">Interactive Map</h3>
+        <p class="feature-desc">See all environmental issues on an interactive map. Identify pollution hotspots in your area.</p>
+      </div>
+      <div class="feature-card" data-aos="fade-up" data-aos-delay="400">
+        <div class="feature-icon-wrap">♻️</div>
+        <h3 class="feature-title">E-Waste Disposal</h3>
+        <p class="feature-desc">Schedule e-waste collection with certified handlers. Track it from your home to the recycling center.</p>
+      </div>
+      <div class="feature-card" data-aos="fade-up" data-aos-delay="500">
+        <div class="feature-icon-wrap">🔔</div>
+        <h3 class="feature-title">Real-time Updates</h3>
+        <p class="feature-desc">Get notified when your report is assigned, progressed, or resolved by environmental workers.</p>
+      </div>
+      <div class="feature-card" data-aos="fade-up" data-aos-delay="600">
+        <div class="feature-icon-wrap">💰</div>
+        <h3 class="feature-title">Fund Requests</h3>
+        <p class="feature-desc">Escalated issues can trigger fund release requests to mobilize resources for environmental cleanup.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== E-WASTE HIGHLIGHT ===== -->
+  <section class="ewaste-section" data-aos="fade-up">
+    <div class="ewaste-badge">
+      <i class="fas fa-recycle"></i> Featured Module
+    </div>
+    <h2 class="ewaste-title">
+      <span class="ewaste-highlight">E-Waste Disposal</span><br>Made Simple
+    </h2>
+    <p style="color:var(--text-secondary);max-width:600px;margin:0 auto;font-size:1rem;line-height:1.7;">
+      Old phones, laptops, batteries — don't throw them in the bin.
+      Connect with certified e-waste handlers who will collect from your doorstep and ensure proper recycling.
+    </p>
+
+    <div class="ewaste-cards">
+      <div class="ewaste-mini-card" data-aos="fade-up" data-aos-delay="100">
+        <div class="ewaste-mini-icon">📱</div>
+        <div class="ewaste-mini-title">Phones & Tablets</div>
+        <div class="ewaste-mini-desc">Schedule doorstep pickup for old devices</div>
+      </div>
+      <div class="ewaste-mini-card" data-aos="fade-up" data-aos-delay="200">
+        <div class="ewaste-mini-icon">💻</div>
+        <div class="ewaste-mini-title">Laptops & PCs</div>
+        <div class="ewaste-mini-desc">Certified data wiping and component recycling</div>
+      </div>
+      <div class="ewaste-mini-card" data-aos="fade-up" data-aos-delay="300">
+        <div class="ewaste-mini-icon">🔋</div>
+        <div class="ewaste-mini-title">Batteries & Cables</div>
+        <div class="ewaste-mini-desc">Safe disposal preventing toxic soil seepage</div>
+      </div>
+      <div class="ewaste-mini-card" data-aos="fade-up" data-aos-delay="400">
+        <div class="ewaste-mini-icon">📺</div>
+        <div class="ewaste-mini-title">TVs & Monitors</div>
+        <div class="ewaste-mini-desc">Responsible panel & component disassembly</div>
+      </div>
+    </div>
+
+    <div style="margin-top:3rem;">
+      <a href="signup.html" class="btn btn-ewaste btn-lg">
+        <i class="fas fa-recycle"></i> Schedule E-Waste Pickup
+      </a>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer class="eco-footer">
+    <div class="footer-inner">
+      <div class="footer-brand-col">
+        <div class="footer-brand">
+          <span class="footer-brand-leaf">🌿</span>
+          EcoVoice
+        </div>
+        <p class="footer-tagline">
+          A citizen-driven environmental reporting platform. Report problems, amplify voices, and drive municipal action toward a cleaner planet.
+        </p>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Platform</div>
+        <div class="footer-links">
+          <a href="signup.html" class="footer-link">Report an Issue</a>
+          <a href="signin.html" class="footer-link">Community Feed</a>
+          <a href="signin.html" class="footer-link">Map View</a>
+          <a href="signin.html" class="footer-link">E-Waste Disposal</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Features</div>
+        <div class="footer-links">
+          <a href="signin.html" class="footer-link">Environmental Insights</a>
+          <a href="signin.html" class="footer-link">Fund Requests</a>
+          <a href="signin.html" class="footer-link">My Activity</a>
+          <a href="signin.html" class="footer-link">Profile</a>
+        </div>
+      </div>
+
+      <div>
+        <div class="footer-col-title">Account</div>
+        <div class="footer-links">
+          <a href="signin.html" class="footer-link">Sign In</a>
+          <a href="signup.html" class="footer-link">Create Account</a>
+          <a href="signup.html" class="footer-link">Worker Login</a>
+          <a href="signup.html" class="footer-link">E-Waste Partner</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <span class="footer-copy">© 2024 EcoVoice. Built for communities, by communities.</span>
+      <div class="footer-leaf-row">🌿🌱🍃🌿</div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+  <script src="js/complaints.js"></script>
+  <script>
+    // ===== AOS INIT =====
+    AOS.init({ duration: 700, once: true, easing: 'ease-out-cubic', offset: 60 });
+
+    // ===== NAV SCROLL EFFECT =====
+    const nav = document.getElementById('landNav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 50);
+    }, { passive: true });
+
+    // ===== ANIMATED VOTE COUNTER =====
+    let voteCount = 14;
+    setInterval(() => {
+      if (Math.random() > 0.7) {
+        voteCount++;
+        const el = document.getElementById('animVoteCount');
+        if (el) {
+          el.textContent = voteCount;
+          el.style.transform = 'scale(1.3)';
+          setTimeout(() => el.style.transform = 'scale(1)', 300);
+        }
+      }
+    }, 3000);
+
+    // ===== LIVE STATS FROM API =====
+    async function loadHeroStats() {
+      try {
+        const res = await fetch('/complaints');
+        if (!res.ok) return;
+        const data = await res.json();
+        const reports = Array.isArray(data) ? data : (data.complaints || []);
+        const total = reports.length;
+        const escalated = reports.filter(r => r.escalated || r.votes >= 10).length;
+        const solved = reports.filter(r => r.status === 'solved').length;
+
+        animateCount('statReports', total);
+        animateCount('statEscalated', escalated);
+        animateCount('statSolved', solved);
+      } catch (e) {
+        document.getElementById('statReports').textContent = '—';
+        document.getElementById('statEscalated').textContent = '—';
+        document.getElementById('statSolved').textContent = '—';
+      }
+    }
+
+    function animateCount(id, target) {
+      const el = document.getElementById(id);
+      if (!el || target === 0) { if (el) el.textContent = '0'; return; }
+      let start = 0;
+      const duration = 1200;
+      const step = Math.ceil(target / (duration / 30));
+      const timer = setInterval(() => {
+        start = Math.min(start + step, target);
+        el.textContent = start;
+        if (start >= target) clearInterval(timer);
+      }, 30);
+    }
+
+    // ===== GEOLOCATION =====
+    navigator.geolocation?.getCurrentPosition(async (pos) => {
+      try {
+        const r = await fetch(`/reverse-geocode?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+        const d = await r.json();
+        const city = d.address?.city || d.address?.town || d.address?.suburb || d.address?.county || '';
+        document.getElementById('locationText').textContent = city ? city + ', India' : 'India';
+      } catch { document.getElementById('locationText').textContent = 'India'; }
+    }, () => { document.getElementById('locationText').textContent = 'India'; });
+
+    // ===== LANGUAGE =====
+    const T = {
+      en: {
+        heroQuote: `"Let no river drown in waste, no tree disappear in silence, and no cry of nature go unheard. Let our voices unite to give Earth a cleaner tomorrow."`,
+        reportIssueBtn: '📋 Report an Issue',
+        exploreCommunityBtn: '🌍 Explore Community',
+        signInBtn: 'Sign In'
+      },
+      hi: {
+        heroQuote: `"कोई नदी कचरे में न डूबे, कोई वृक्ष चुपचाप न गायब हो, और प्रकृति की कोई पुकार अनसुनी न रहे।"`,
+        reportIssueBtn: '📋 समस्या रिपोर्ट करें',
+        exploreCommunityBtn: '🌍 समुदाय देखें',
+        signInBtn: 'साइन इन'
+      },
+      mr: {
+        heroQuote: `"कोणतीही नदी कचऱ्यात बुडू नये, कोणतेही झाड शांतपणे नाहीसे होऊ नये, आणि निसर्गाची हाक अनुत्तरित राहू नये."`,
+        reportIssueBtn: '📋 समस्या नोंदवा',
+        exploreCommunityBtn: '🌍 समुदाय पाहा',
+        signInBtn: 'साइन इन'
+      }
+    };
+
+    function setLang(lang) {
+      const t = T[lang] || T.en;
+      Object.keys(t).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t[id];
+      });
+      localStorage.setItem('preferredLanguage', lang);
+    }
+
+    // ===== FISHBONE DATA =====
+    const fishboneData = {
+      gov: {
+        label: '🏛️ Governance & Escalation',
+        problem: 'Delayed SLAs and siloed municipal departments prevent timely environmental action. Complaints loop without resolution.',
+        solution: 'EcoVoice auto-escalates reports crossing 10 upvotes directly to the relevant Municipal Corporation division with full evidence attached.',
+        color: '#3b82f6'
+      },
+      comm: {
+        label: '👥 Collective Citizen Action',
+        problem: 'Individual voices are dismissed. Citizen apathy from repeated failed complaints reduces environmental reporting rates.',
+        solution: 'Community voting amplifies verified reports. Collective escalation forces authorities to act on proven environmental crises.',
+        color: '#10b981'
+      },
+      evidence: {
+        label: '📍 Geo-Evidence & GPS',
+        problem: 'Vague landmark descriptions and unverified complaints give authorities grounds to dismiss or deprioritize environmental issues.',
+        solution: 'EXIF-extracted GPS coordinates, verified photos, and address resolution ensure every EcoVoice report is court-admissible evidence.',
+        color: '#f59e0b'
+      },
+      mat: {
+        label: '♻️ Toxic E-Waste & Disposal',
+        problem: 'Informal burning and unregulated landfilling of electronics releases lead, cadmium, and lithium into soil and groundwater.',
+        solution: 'EcoVoice connects citizens with CPCB-certified e-waste handlers for safe doorstep collection and verified recycling.',
+        color: '#a855f7'
+      },
+      res: {
+        label: '💰 Logistics & Fast Funds',
+        problem: 'Budget bottlenecks delay environmental remediation. Squad equipment deficits mean reports are closed without actual cleanup.',
+        solution: 'Escalated reports can trigger fund requests to municipal bodies, creating an audit trail from problem identification to resource deployment.',
+        color: '#06b6d4'
+      },
+      sla: {
+        label: '🔍 Public SLA & Accountability',
+        problem: 'Issues marked closed without site verification or citizen sign-off. Zero feedback loop erodes public trust in civic systems.',
+        solution: 'Workers must upload resolution proof photos. Citizens receive notification and can reopen improperly closed environmental complaints.',
+        color: '#ec4899'
+      }
+    };
+
+    window.selectBone = function(key) {
+      document.querySelectorAll('.bone-node').forEach(n => n.classList.remove('active'));
+      const btn = document.getElementById(`bone-btn-${key}`);
+      if (btn) btn.classList.add('active');
+
+      const d = fishboneData[key];
+      if (!d) return;
+
+      document.getElementById('fishboneDetailBox').innerHTML = `
+        <div>
+          <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:${d.color};margin-bottom:0.75rem;">⚠️ Root Cause</div>
+          <div style="font-size:0.95rem;font-weight:600;color:var(--text-primary);margin-bottom:0.5rem;">${d.label}</div>
+          <p style="font-size:0.875rem;color:var(--text-secondary);line-height:1.65;">${d.problem}</p>
+        </div>
+        <div>
+          <div style="font-size:0.75rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#78B982;margin-bottom:0.75rem;">✅ EcoVoice Solution</div>
+          <p style="font-size:0.875rem;color:var(--text-secondary);line-height:1.65;">${d.solution}</p>
+        </div>
+      `;
+    };
+
+    // ===== SCROLL REVEAL =====
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('.reveal').forEach(el => revealObserver.observe(el));
+
+    // ===== INIT =====
+    window.addEventListener('load', () => {
+      const saved = localStorage.getItem('preferredLanguage') || 'en';
+      const langEl = document.getElementById('langSelect');
+      if (langEl) langEl.value = saved;
+      setLang(saved);
+
+      selectBone('gov');
+      loadHeroStats();
+
+      // If already logged in, redirect to correct role dashboard
+      if (localStorage.getItem('userEmail')) {
+        const role = localStorage.getItem('userRole');
+        const target = role === 'worker' ? 'worker.html' : role === 'authority' ? 'authority.html' : role === 'ewaste_handler' ? 'ewaste.html' : 'main.html';
+        document.getElementById('signInBtn').textContent = '📋 Dashboard';
+        document.getElementById('signInBtn').href = target;
+      }
+    });
+  </script>
+</body>
+
+</html>

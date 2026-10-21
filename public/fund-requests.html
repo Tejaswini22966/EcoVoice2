@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Remediation Fund Requests – EcoVoice</title>
+  <meta name="description" content="Review, approve, and track environmental remediation fund release requests for escalated ecological hazards."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <style>
+    .fund-container {
+      max-width: 1000px;
+      margin: 0 auto;
+      padding: 30px 20px 80px;
+    }
+    .fund-hero {
+      background: linear-gradient(135deg, rgba(34, 197, 94, 0.15), rgba(16, 185, 129, 0.05));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      margin-bottom: 24px;
+    }
+    .fund-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .fund-stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 20px;
+      text-align: center;
+    }
+    .fund-stat-num {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--green-400);
+    }
+    .fund-stat-label {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-top: 4px;
+    }
+    .fund-tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+      flex-wrap: wrap;
+    }
+    .fund-tab {
+      padding: 8px 18px;
+      border-radius: var(--radius-full);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .fund-tab.active {
+      background: var(--green-600);
+      color: white;
+      border-color: var(--green-500);
+    }
+    .request-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px;
+      margin-bottom: 16px;
+      transition: transform 0.2s;
+    }
+    .request-card:hover {
+      border-color: var(--green-500);
+    }
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .req-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 14px;
+      margin: 14px 0;
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+  <!-- ===== HEADER ===== -->
+  <header class="eco-header">
+    <div class="header-brand">
+      <span class="brand-icon">🌿</span>
+      <span>EcoVoice</span>
+    </div>
+    <div class="header-location">
+      📍 <span id="locationText">EcoZone</span>
+    </div>
+    <div class="header-right">
+      <select id="langSelect" class="lang-select" onchange="setLang(this.value)">
+        <option value="en">🌐 EN</option>
+        <option value="hi">🇮🇳 HI</option>
+        <option value="mr">🌿 MR</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="eco-sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a href="main.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-home"></i></span> <span>Home</span></a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">Create & Act</div>
+    <a href="create.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-plus-circle"></i></span> <span>Report Issue</span></a>
+    <a href="ewaste.html" class="sidebar-link ewaste-link"><span class="link-icon">♻️</span> <span>E-Waste Disposal</span></a>
+    <a href="community.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-comments"></i></span> <span>Community Chat</span></a>
+    <a href="fund-requests.html" class="sidebar-link active"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> <span>Remediation Funds</span></a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
+    <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> <span>Profile</span></a>
+    <a href="activity.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-list-ul"></i></span> <span>My Activity</span></a>
+    <a href="map-view.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> <span>Map View</span></a>
+    <a href="#" onclick="toggleDark(event)" class="sidebar-link"><span class="link-icon"><i class="fas fa-circle-half-stroke"></i></span> <span>Toggle Theme</span></a>
+    <div style="flex:1;"></div>
+    <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);"><span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> <span>Log Out</span></a>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="eco-main">
+      <div class="fund-container">
+        <div class="fund-hero">
+          <h2 style="font-size:1.6rem; margin-bottom:8px; color:var(--text); display:flex; align-items:center; gap:10px;">
+            <i class="fas fa-hand-holding-usd" style="color:var(--green-400);"></i> Environmental Remediation Funds
+          </h2>
+          <p style="color:var(--text-muted); font-size:0.95rem;">
+            When environmental hazards receive overwhelming community support (10+ upvotes), squads can submit emergency remediation fund requests to authorities with one-click official PDF exports.
+          </p>
+        </div>
+
+        <!-- Stats -->
+        <div class="fund-stats-grid" id="statsContainer">
+          <div class="fund-stat-card">
+            <div class="fund-stat-num" id="statTotal">0</div>
+            <div class="fund-stat-label">Total Fund Requests</div>
+          </div>
+          <div class="fund-stat-card">
+            <div class="fund-stat-num" id="statPending" style="color:#fbbf24;">0</div>
+            <div class="fund-stat-label">Pending Approval</div>
+          </div>
+          <div class="fund-stat-card">
+            <div class="fund-stat-num" id="statApproved" style="color:var(--green-400);">0</div>
+            <div class="fund-stat-label">Approved Grants</div>
+          </div>
+          <div class="fund-stat-card">
+            <div class="fund-stat-num" id="statAmount">₹0</div>
+            <div class="fund-stat-label">Pending Allocation</div>
+          </div>
+        </div>
+
+        <!-- Filter Tabs -->
+        <div class="fund-tabs">
+          <button class="fund-tab active" data-filter="all">All Requests</button>
+          <button class="fund-tab" data-filter="pending">Pending</button>
+          <button class="fund-tab" data-filter="approved">Approved</button>
+        </div>
+
+        <!-- Requests List -->
+        <div id="requestsContainer">
+          <div style="text-align:center; padding:40px; color:var(--text-muted);">
+            <i class="fas fa-spinner fa-spin fa-2x"></i>
+            <p style="margin-top:10px;">Loading remediation requests...</p>
+          </div>
+        </div>
+      </div>
+    </main>
+
+  <script>
+    let allRequests = [];
+    let currentFilter = 'all';
+
+    async function loadRequests() {
+      const container = document.getElementById('requestsContainer');
+      try {
+        const res = await fetch('/fund-requests');
+        allRequests = await res.json();
+        updateStats();
+        renderRequests();
+      } catch (err) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:40px; color:var(--text-muted);">
+            <i class="fas fa-exclamation-triangle fa-2x" style="color:var(--amber-500);"></i>
+            <p style="margin-top:12px;">Failed to load fund requests from server.</p>
+          </div>
+        `;
+      }
+    }
+
+    function updateStats() {
+      const pending = allRequests.filter(r => r.fundRequest && r.fundRequest.status === 'pending');
+      const approved = allRequests.filter(r => r.fundRequest && r.fundRequest.status === 'approved');
+      const totalPendingAmount = pending.reduce((sum, r) => sum + (r.fundRequest.estimatedAmount || 0), 0);
+
+      document.getElementById('statTotal').textContent = allRequests.length;
+      document.getElementById('statPending').textContent = pending.length;
+      document.getElementById('statApproved').textContent = approved.length;
+      document.getElementById('statAmount').textContent = '₹' + totalPendingAmount.toLocaleString('en-IN');
+    }
+
+    function renderRequests() {
+      const container = document.getElementById('requestsContainer');
+      let filtered = allRequests;
+      if (currentFilter !== 'all') {
+        filtered = allRequests.filter(r => r.fundRequest && r.fundRequest.status === currentFilter);
+      }
+
+      if (filtered.length === 0) {
+        container.innerHTML = `
+          <div style="text-align:center; padding:40px; color:var(--text-muted); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-md);">
+            <i class="fas fa-inbox fa-2x" style="opacity:0.5;"></i>
+            <p style="margin-top:10px;">No ${currentFilter === 'all' ? '' : currentFilter} remediation fund requests at this moment.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filtered.map(r => {
+        const fr = r.fundRequest || {};
+        const statusBadge = fr.status === 'approved' ? 'badge-success' : (fr.status === 'rejected' ? 'badge-danger' : 'badge-warning');
+        return `
+          <div class="request-card">
+            <div class="card-top">
+              <div>
+                <h4 style="font-size:1.15rem; color:var(--text); margin-bottom:4px;">${escapeHtml(r.title)}</h4>
+                <div style="font-size:0.82rem; color:var(--text-muted);">
+                  Category: <strong>${r.category.replace('_', ' ')}</strong> | Reported by: ${r.userEmail || 'Citizen'}
+                </div>
+              </div>
+              <span class="badge ${statusBadge}">${(fr.status || 'pending').toUpperCase()}</span>
+            </div>
+
+            <p style="color:var(--text); font-size:0.9rem; margin-bottom:12px;">${escapeHtml(r.description)}</p>
+
+            <div class="req-grid">
+              <div><strong>Requested Amount:</strong> <span style="color:var(--green-400); font-weight:700;">₹${(fr.estimatedAmount || 0).toLocaleString('en-IN')}</span></div>
+              <div><strong>Requested By:</strong> ${fr.requestedBy || 'Squad Member'}</div>
+              <div><strong>Community Votes:</strong> 👍 ${r.votes}</div>
+              <div><strong>Requested Date:</strong> ${fr.requestDate ? new Date(fr.requestDate).toLocaleDateString() : 'Recent'}</div>
+            </div>
+
+            <div style="background:rgba(255,255,255,0.03); padding:10px 14px; border-radius:var(--radius-sm); margin-bottom:14px; font-size:0.88rem;">
+              <strong>Justification:</strong> ${escapeHtml(fr.justification || 'Emergency remediation required')}
+            </div>
+
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+              <button onclick="downloadPDF('${r._id}')" class="btn btn-secondary" style="font-size:0.85rem; padding:8px 14px;">
+                <i class="fas fa-file-pdf" style="color:var(--red-500);"></i> Export Official Dossier PDF
+              </button>
+              <button onclick="emailAuthority('${r._id}')" class="btn btn-primary" style="font-size:0.85rem; padding:8px 14px;">
+                <i class="fas fa-envelope"></i> Email Green Tribunal / Municipal Dept
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function downloadPDF(reportId) {
+      const report = allRequests.find(r => r._id === reportId);
+      if (!report) return;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+
+      const locStr = [report.locality, report.city, report.state].filter(Boolean).join(', ') || 'Local Ward';
+      const lat = (report.issueLatitude !== undefined && report.issueLatitude !== null) ? Number(report.issueLatitude) : (report.latitude !== undefined ? Number(report.latitude) : null);
+      const lng = (report.issueLongitude !== undefined && report.issueLongitude !== null) ? Number(report.issueLongitude) : (report.longitude !== undefined ? Number(report.longitude) : null);
+      const gpsStr = (lat !== null && lng !== null) ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'Civic GPS tagged';
+      const targetCorp = report.escalatedToMunicipalCorp || ((report.city || report.locality || 'Regional') + ' Municipal Corporation');
+
+      doc.setFillColor(34, 197, 94);
+      doc.rect(0, 0, 210, 36, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(18);
+      doc.setFont(undefined, 'bold');
+      doc.text('ENVIRONMENTAL REMEDIATION FUND DOSSIER', 105, 18, { align: 'center' });
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'normal');
+      doc.text('EcoVoice Citizen & Squad Environmental Protection Network (All-India)', 105, 28, { align: 'center' });
+
+      doc.setTextColor(30, 41, 59);
+      doc.setFontSize(13);
+      doc.setFont(undefined, 'bold');
+      doc.text('Incident & Remediation Overview', 20, 48);
+
+      doc.setFontSize(10);
+      doc.setFont(undefined, 'normal');
+      doc.text(`Report ID: ${report._id}`, 20, 58);
+      doc.text(`Title: ${report.title}`, 20, 66);
+      doc.text(`Category: ${report.category}`, 20, 74);
+      doc.text(`Status: ${report.status}`, 20, 82);
+      doc.text(`Target Authority: ${targetCorp}`, 20, 90);
+      doc.text(`Verified Location: ${locStr}`, 20, 98);
+      doc.text(`GPS Coordinates: ${gpsStr}`, 20, 106);
+      doc.text(`Community Upvotes: ${report.votes}`, 20, 114);
+      doc.text(`Requested Remediation Grant: INR ${(report.fundRequest?.estimatedAmount || 0).toLocaleString('en-IN')}`, 20, 122);
+      doc.text(`Justification: ${report.fundRequest?.justification || 'Immediate intervention needed'}`, 20, 130);
+
+      const filename = `EcoVoice_Remediation_${report._id.substring(0, 6)}.pdf`;
+      doc.save(filename);
+    }
+
+    function emailAuthority(reportId) {
+      const report = allRequests.find(r => r._id === reportId);
+      if (!report) return;
+      const locStr = [report.locality, report.city, report.state].filter(Boolean).join(', ') || 'Local Ward';
+      const lat = (report.issueLatitude !== undefined && report.issueLatitude !== null) ? Number(report.issueLatitude) : (report.latitude !== undefined ? Number(report.latitude) : null);
+      const lng = (report.issueLongitude !== undefined && report.issueLongitude !== null) ? Number(report.issueLongitude) : (report.longitude !== undefined ? Number(report.longitude) : null);
+      const gpsStr = (lat !== null && lng !== null) ? `${lat.toFixed(5)}, ${lng.toFixed(5)}` : 'Civic GPS tagged';
+      const targetCorp = report.escalatedToMunicipalCorp || ((report.city || report.locality || 'Regional') + ' Municipal Corporation');
+
+      const subject = encodeURIComponent(`[URGENT REMEDIATION] Environmental Grant Request: ${report.title}`);
+      const body = encodeURIComponent(`Dear Environmental Officer / Municipal Squad (${targetCorp}),
+
+An urgent community environmental report has reached escalation thresholds on EcoVoice.
+
+Incident: ${report.title}
+Category: ${report.category}
+Verified Location: ${locStr} (GPS: ${gpsStr})
+Target Municipal Body: ${targetCorp}
+Community Upvotes: ${report.votes}
+Remediation Grant Required: INR ${(report.fundRequest?.estimatedAmount || 0).toLocaleString('en-IN')}
+
+Justification:
+${report.fundRequest?.justification || 'Emergency site intervention needed.'}
+
+Generated via EcoVoice Environmental Platform.`);
+      window.location.href = `mailto:green-squad@municipal.gov?subject=${subject}&body=${body}`;
+    }
+
+    function escapeHtml(str) {
+      const p = document.createElement("p");
+      p.textContent = str || "";
+      return p.innerHTML;
+    }
+
+    // Tabs
+    document.querySelectorAll('.fund-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        document.querySelectorAll('.fund-tab').forEach(t => t.classList.remove('active'));
+        e.target.classList.add('active');
+        currentFilter = e.target.getAttribute('data-filter');
+        renderRequests();
+      });
+    });
+
+    // Theme & Logout
+    function toggleDark(e) {
+      if (e) e.preventDefault();
+      document.body.classList.toggle('light');
+      localStorage.setItem('ecoTheme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    function logout(e) {
+      if (e) e.preventDefault();
+      if (!confirm('Log out?')) return;
+      ['userEmail', 'userFullname', 'userRole', 'userOrganization', 'loginTime', 'handlerType'].forEach(k => localStorage.removeItem(k));
+      window.location.href = "signin.html";
+    }
+
+    // Set theme on load
+    if (localStorage.getItem('ecoTheme') === 'light') {
+      document.body.classList.add('light');
+    }
+
+    document.addEventListener("DOMContentLoaded", loadRequests);
+  </script>
+</body>
+</html>

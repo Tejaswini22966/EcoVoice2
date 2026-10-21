@@ -1,0 +1,1617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Municipal Worker Dashboard — EcoVoice</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    :root {
+      --worker-accent: #f59e0b;
+      --worker-accent-rgb: 245, 158, 11;
+      --worker-accent-glow: rgba(245, 158, 11, 0.15);
+    }
+
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Worker top badge */
+    .worker-role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    /* Live Summary Cards Grid */
+    .stats-grid-worker {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1.1rem;
+      margin-bottom: 2rem;
+    }
+
+    @media (max-width: 900px) {
+      .stats-grid-worker {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .stats-grid-worker {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .worker-stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.4rem;
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .worker-stat-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    .worker-stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+    }
+
+    .stat-card-assigned::after { background: #3b82f6; }
+    .stat-card-pending::after { background: #f59e0b; }
+    .stat-card-progress::after { background: #8b5cf6; }
+    .stat-card-verify::after { background: #10b981; }
+
+    .worker-stat-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.15rem;
+      margin-bottom: 0.75rem;
+    }
+
+    .icon-assigned { background: rgba(59, 130, 246, 0.15); color: #60a5fa; }
+    .icon-pending { background: rgba(245, 158, 11, 0.15); color: #fbbf24; }
+    .icon-progress { background: rgba(139, 92, 246, 0.15); color: #c084fc; }
+    .icon-verify { background: rgba(16, 185, 129, 0.15); color: #34d399; }
+
+    .worker-stat-value {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+      margin-bottom: 0.25rem;
+    }
+
+    .worker-stat-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Task Card Design */
+    .task-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .task-card:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .task-header {
+      padding: 1rem 1.25rem;
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .task-body {
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 680px) {
+      .task-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .task-photo-thumb {
+      width: 100%;
+      height: 140px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-muted);
+      font-size: 2rem;
+    }
+
+    .task-details {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .task-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 0 0 0.4rem 0;
+    }
+
+    .task-desc {
+      font-size: 0.88rem;
+      color: var(--text-secondary);
+      line-height: 1.5;
+      margin: 0 0 0.85rem 0;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .task-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 0.6rem;
+      background: rgba(0,0,0,0.15);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      padding: 0.75rem 1rem;
+      margin-bottom: 1rem;
+      font-size: 0.8rem;
+    }
+
+    .meta-item {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .meta-item-label {
+      color: var(--text-muted);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .meta-item-value {
+      color: var(--text-primary);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    /* Priority Badges */
+    .priority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+    }
+    .priority-Critical { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239,68,68,0.4); }
+    .priority-High { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245,158,11,0.4); }
+    .priority-Medium { background: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid rgba(59,130,246,0.4); }
+    .priority-Low { background: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid rgba(16,185,129,0.4); }
+
+    /* Lifecycle Status Badges */
+    .status-badge-worker {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .status-assigned { background: rgba(59, 130, 246, 0.15); color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.35); }
+    .status-acknowledged { background: rgba(245, 158, 11, 0.15); color: #fde047; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .status-in_progress { background: rgba(139, 92, 246, 0.18); color: #c084fc; border: 1px solid rgba(139, 92, 246, 0.4); }
+    .status-awaiting_verification { background: rgba(16, 185, 129, 0.15); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .status-resolved { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .status-returned_for_work { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+
+    /* Modal / Drawer */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-content {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 860px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+      position: relative;
+    }
+
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      z-index: 10;
+    }
+
+    .modal-close-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.25rem;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      transition: color 0.2s, background 0.2s;
+    }
+
+    .modal-close-btn:hover {
+      color: var(--text-primary);
+      background: var(--bg-surface);
+    }
+
+    .modal-body {
+      padding: 1.5rem;
+    }
+
+    .detail-section-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin: 1.5rem 0 0.75rem 0;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      border-bottom: 1px solid var(--border-color);
+      padding-bottom: 0.4rem;
+    }
+
+    .detail-section-title:first-of-type {
+      margin-top: 0;
+    }
+
+    .instructions-box {
+      background: rgba(245, 158, 11, 0.08);
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      border-left: 4px solid #f59e0b;
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 0.75rem 0;
+    }
+
+    .rework-box {
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      border-left: 4px solid #ef4444;
+      border-radius: 8px;
+      padding: 1rem;
+      margin: 0.75rem 0;
+    }
+
+    .timeline-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      margin: 0.75rem 0;
+    }
+
+    .timeline-item {
+      padding: 0.75rem 1rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      font-size: 0.85rem;
+    }
+
+    .timeline-item-header {
+      display: flex;
+      justify-content: space-between;
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      margin-bottom: 4px;
+    }
+
+    /* Actions Bar */
+    .actions-bar-worker {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border-color);
+    }
+
+    .btn-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.65rem 1.1rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+
+    .btn-acknowledge {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: rgba(245, 158, 11, 0.5);
+      color: #fbbf24;
+    }
+    .btn-acknowledge:hover { background: #f59e0b; color: #111; }
+
+    .btn-start {
+      background: rgba(139, 92, 246, 0.2);
+      border-color: rgba(139, 92, 246, 0.5);
+      color: #c084fc;
+    }
+    .btn-start:hover { background: #8b5cf6; color: #fff; }
+
+    .btn-update {
+      background: rgba(59, 130, 246, 0.15);
+      border-color: rgba(59, 130, 246, 0.4);
+      color: #60a5fa;
+    }
+    .btn-update:hover { background: #3b82f6; color: #fff; }
+
+    .btn-obstacle {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: rgba(239, 68, 68, 0.4);
+      color: #f87171;
+    }
+    .btn-obstacle:hover { background: #ef4444; color: #fff; }
+
+    .btn-evidence {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #34d399;
+    }
+    .btn-evidence:hover { background: #10b981; color: #fff; }
+
+    /* Map container */
+    #workerTaskMap {
+      width: 100%;
+      height: 520px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+      z-index: 1;
+    }
+
+    #miniLocationMap {
+      width: 100%;
+      height: 200px;
+      border-radius: 8px;
+      border: 1px solid var(--border-color);
+      margin-top: 0.5rem;
+      z-index: 1;
+    }
+
+    /* Views switcher */
+    .view-panel {
+      display: none;
+    }
+    .view-panel.active {
+      display: block;
+    }
+
+    /* Notifications badge */
+    .notif-badge {
+      background: #ef4444;
+      color: white;
+      font-size: 0.65rem;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: auto;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ===== TOP HEADER ===== -->
+  <header class="eco-header">
+    <div style="display:flex; align-items:center; gap:1.25rem;">
+      <a href="worker.html" style="text-decoration:none; display:flex; align-items:center; gap:0.5rem;" class="header-brand">
+        <span class="brand-icon">🌿</span> EcoVoice
+      </a>
+      <span class="worker-role-badge">
+        <i class="fas fa-hard-hat"></i> Municipal Field Worker
+      </span>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:1rem;">
+      <div id="workerNameHeader" style="font-size:0.85rem; font-weight:600; color:var(--text-secondary);">
+        <!-- Filled via JS -->
+      </div>
+      <button class="btn btn-secondary" onclick="toggleDark(event)" style="padding:6px 12px; font-size:0.82rem;" title="Toggle Theme">
+        <i class="fas fa-adjust"></i>
+      </button>
+      <button class="btn btn-primary" onclick="logout(event)" style="padding:6px 14px; font-size:0.82rem; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#fca5a5;">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== WORKER DEDICATED SIDEBAR ===== -->
+  <aside class="eco-sidebar">
+    <div class="sidebar-section-label">Field Operations</div>
+    <a href="#" class="sidebar-link active" onclick="switchWorkerTab('dashboard', this)">
+      <span class="link-icon"><i class="fas fa-tachometer-alt"></i></span> <span>Dashboard</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('tasks', this, 'all')">
+      <span class="link-icon"><i class="fas fa-clipboard-list"></i></span> <span>My Assigned Tasks</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('map', this)">
+      <span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> <span>Task Map</span>
+    </a>
+
+    <div class="sidebar-section-label" style="margin-top:0.6rem;">Status Filters</div>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('tasks', this, 'in_progress')">
+      <span class="link-icon"><i class="fas fa-tools"></i></span> <span>In Progress</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('tasks', this, 'awaiting_verification')">
+      <span class="link-icon"><i class="fas fa-hourglass-half"></i></span> <span>Awaiting Verification</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('tasks', this, 'completed')">
+      <span class="link-icon"><i class="fas fa-check-double"></i></span> <span>Completed Tasks</span>
+    </a>
+
+    <div class="sidebar-section-label" style="margin-top:0.6rem;">Communication</div>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('notifications', this)">
+      <span class="link-icon"><i class="fas fa-bell"></i></span> <span>Notifications</span>
+      <span id="unreadNotifCount" class="notif-badge" style="display:none;">0</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('messages', this)">
+      <span class="link-icon"><i class="fas fa-comment-dots"></i></span> <span>Messages</span>
+    </a>
+
+    <div class="sidebar-section-label" style="margin-top:0.6rem;">Account</div>
+    <a href="#" class="sidebar-link" onclick="switchWorkerTab('profile', this)">
+      <span class="link-icon"><i class="fas fa-id-badge"></i></span> <span>My Profile</span>
+    </a>
+    <div style="flex:1;"></div>
+    <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);">
+      <span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> <span>Logout</span>
+    </a>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="eco-main">
+
+    <!-- VIEW 1: DASHBOARD OVERVIEW -->
+    <section id="viewDashboard" class="view-panel active">
+      <div class="page-header" style="margin-bottom:1.5rem;">
+        <h1 class="page-title" style="display:flex; align-items:center; gap:0.6rem;">
+          <span>🛠️ Municipal Field Operations</span>
+        </h1>
+        <p class="page-subtitle" id="workerWelcomeSub">
+          Inspecting assignments issued by Municipal Authority (> 10 Upvotes Required)
+        </p>
+      </div>
+
+      <!-- Live 4 Summary Cards from DB -->
+      <div class="stats-grid-worker">
+        <div class="worker-stat-card stat-card-assigned" onclick="switchWorkerTab('tasks', null, 'all')" style="cursor:pointer;">
+          <div class="worker-stat-icon icon-assigned"><i class="fas fa-clipboard-check"></i></div>
+          <div class="worker-stat-value" id="statAssignedTasks">—</div>
+          <div class="worker-stat-label">Assigned Tasks</div>
+        </div>
+
+        <div class="worker-stat-card stat-card-pending" onclick="switchWorkerTab('tasks', null, 'pending')" style="cursor:pointer;">
+          <div class="worker-stat-icon icon-pending"><i class="fas fa-clock"></i></div>
+          <div class="worker-stat-value" id="statPendingTasks">—</div>
+          <div class="worker-stat-label">Pending Tasks</div>
+        </div>
+
+        <div class="worker-stat-card stat-card-progress" onclick="switchWorkerTab('tasks', null, 'in_progress')" style="cursor:pointer;">
+          <div class="worker-stat-icon icon-progress"><i class="fas fa-tools"></i></div>
+          <div class="worker-stat-value" id="statInProgress">—</div>
+          <div class="worker-stat-label">In Progress</div>
+        </div>
+
+        <div class="worker-stat-card stat-card-verify" onclick="switchWorkerTab('tasks', null, 'awaiting_verification')" style="cursor:pointer;">
+          <div class="worker-stat-icon icon-verify"><i class="fas fa-user-check"></i></div>
+          <div class="worker-stat-value" id="statAwaitingVerification">—</div>
+          <div class="worker-stat-label">Awaiting Verification</div>
+        </div>
+      </div>
+
+      <!-- Quick Action / Overview section -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:0.5rem;">
+        <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.25rem; margin:0;">
+          📌 Immediate Priorities
+        </h2>
+        <button class="btn btn-secondary" onclick="loadWorkerDashboardData()" style="padding:6px 12px; font-size:0.8rem;">
+          <i class="fas fa-sync-alt"></i> Refresh Live Data
+        </button>
+      </div>
+
+      <!-- Container for Recent Assigned Tasks preview -->
+      <div id="dashboardTasksList">
+        <div style="text-align:center; padding:2.5rem; color:var(--text-muted);">
+          <i class="fas fa-spinner fa-spin fa-2x"></i>
+          <p style="margin-top:0.75rem;">Loading assigned complaints from database...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: MY ASSIGNED TASKS (Full List with Filters) -->
+    <section id="viewTasks" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.25rem;">
+        <h1 class="page-title">📋 My Assigned Tasks</h1>
+        <p class="page-subtitle">Only unresolved environmental complaints with > 10 upvotes assigned specifically to you.</p>
+      </div>
+
+      <!-- Filters Bar -->
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem 1.25rem; margin-bottom:1.5rem; display:flex; flex-wrap:wrap; gap:1rem; align-items:center; justify-content:space-between;">
+        <div style="display:flex; flex-wrap:wrap; gap:0.75rem; align-items:center;">
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:3px;">STATUS</label>
+            <select id="filterStatus" class="eco-input" style="padding:6px 12px; font-size:0.85rem;" onchange="loadWorkerTasks()">
+              <option value="all">All Active Tasks</option>
+              <option value="pending">Pending (Not Started)</option>
+              <option value="in_progress">In Progress</option>
+              <option value="awaiting_verification">Awaiting Verification</option>
+              <option value="completed">Completed / Resolved</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:3px;">CATEGORY</label>
+            <select id="filterCategory" class="eco-input" style="padding:6px 12px; font-size:0.85rem;" onchange="loadWorkerTasks()">
+              <option value="all">All Categories</option>
+              <option value="waste_dumping">🗑️ Waste Dumping</option>
+              <option value="water_pollution">💧 Water Pollution</option>
+              <option value="air_pollution">🌫️ Air Pollution</option>
+              <option value="deforestation">🌳 Deforestation</option>
+              <option value="noise_pollution">🔊 Noise Pollution</option>
+              <option value="soil_contamination">🌍 Soil Contamination</option>
+            </select>
+          </div>
+
+          <div>
+            <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:3px;">PRIORITY</label>
+            <select id="filterPriority" class="eco-input" style="padding:6px 12px; font-size:0.85rem;" onchange="loadWorkerTasks()">
+              <option value="all">All Priorities</option>
+              <option value="Critical">🔴 Critical</option>
+              <option value="High">🟠 High</option>
+              <option value="Medium">🔵 Medium</option>
+              <option value="Low">🟢 Low</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="flex:1; max-width:280px; min-width:200px;">
+          <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:3px;">SEARCH LOCATION / TITLE</label>
+          <div style="position:relative;">
+            <input type="text" id="taskSearchInput" class="eco-input" placeholder="Search locality, street..." style="width:100%; padding:6px 32px 6px 10px; font-size:0.85rem;" oninput="debounceTaskSearch()"/>
+            <i class="fas fa-search" style="position:absolute; right:10px; top:50%; transform:translateY(-50%); color:var(--text-muted); font-size:0.8rem;"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- Task Cards Container -->
+      <div id="assignedTasksList">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: TASK MAP -->
+    <section id="viewMap" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.25rem;">
+        <h1 class="page-title">🗺️ Assigned Tasks Map</h1>
+        <p class="page-subtitle">Geographic visualization of your unresolved environmental complaints in the field.</p>
+      </div>
+      <div id="workerTaskMap"></div>
+    </section>
+
+    <!-- VIEW 4: NOTIFICATIONS -->
+    <section id="viewNotifications" class="view-panel">
+      <div class="page-header" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem; flex-wrap:wrap; gap:0.5rem;">
+        <div>
+          <h1 class="page-title">🔔 Operational Notifications</h1>
+          <p class="page-subtitle">Real-time alerts on assignments, instruction updates, and verification decisions.</p>
+        </div>
+        <button class="btn btn-secondary" onclick="markAllNotificationsRead()" style="font-size:0.82rem; padding:6px 14px;">
+          <i class="fas fa-check-double"></i> Mark all read
+        </button>
+      </div>
+
+      <div id="notificationsContainer">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 5: MESSAGES -->
+    <section id="viewMessages" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.5rem;">
+        <h1 class="page-title">💬 Authority Communications</h1>
+        <p class="page-subtitle">Direct message threads with Municipal Authority officials on active task dossiers.</p>
+      </div>
+
+      <div id="messagesInboxContainer">
+        <!-- Rendered via JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 6: WORKER PROFILE -->
+    <section id="viewProfile" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.5rem;">
+        <h1 class="page-title">👤 Worker Credentials & Profile</h1>
+        <p class="page-subtitle">Municipal personnel identification and performance records.</p>
+      </div>
+
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-lg); padding:2rem; max-width:680px;">
+        <div style="display:flex; align-items:center; gap:1.25rem; margin-bottom:1.5rem;">
+          <div style="width:72px; height:72px; border-radius:50%; background:rgba(245,158,11,0.15); border:2px solid #f59e0b; display:flex; align-items:center; justify-content:center; font-size:2rem; color:#fbbf24;">
+            👷
+          </div>
+          <div>
+            <h2 id="profFullName" style="margin:0 0 0.25rem 0; font-size:1.35rem;">Field Worker</h2>
+            <p id="profRoleTag" style="margin:0; font-size:0.85rem; color:#fbbf24; font-weight:600;">Authorized Municipal Field Specialist</p>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; border-top:1px solid var(--border-color); padding-top:1.5rem;">
+          <div>
+            <label style="font-size:0.75rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Email Address</label>
+            <div id="profEmail" style="font-weight:600; font-size:0.95rem; margin-top:3px;">—</div>
+          </div>
+          <div>
+            <label style="font-size:0.75rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Agency / Department</label>
+            <div id="profOrg" style="font-weight:600; font-size:0.95rem; margin-top:3px;">—</div>
+          </div>
+          <div>
+            <label style="font-size:0.75rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">EcoPoints Awarded</label>
+            <div id="profPoints" style="font-weight:700; font-size:1.2rem; color:#34d399; margin-top:3px;">—</div>
+          </div>
+          <div>
+            <label style="font-size:0.75rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">Authorization Level</label>
+            <div style="font-weight:600; font-size:0.95rem; margin-top:3px; color:#60a5fa;">Level-2 Field Remediation Specialist</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== DETAILED COMPLAINT VIEW MODAL ===== -->
+  <div class="modal-overlay" id="taskDetailModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <div id="modalReportCategory" style="font-size:0.75rem; font-weight:700; text-transform:uppercase; color:#fbbf24; margin-bottom:2px;">
+            <!-- Category -->
+          </div>
+          <h2 id="modalReportTitle" style="font-family:'Space Grotesk',sans-serif; margin:0; font-size:1.25rem; color:var(--text-primary);">
+            <!-- Title -->
+          </h2>
+        </div>
+        <button class="modal-close-btn" onclick="closeTaskModal()"><i class="fas fa-times"></i></button>
+      </div>
+
+      <div class="modal-body" id="modalReportBody">
+        <!-- Rendered dynamically by openTaskModal() -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== ACTION INPUT MODAL (Notes / Obstacles / Evidence) ===== -->
+  <div class="modal-overlay" id="actionInputModal">
+    <div class="modal-content" style="max-width:520px;">
+      <div class="modal-header">
+        <h3 id="actionModalTitle" style="margin:0; font-size:1.1rem;">Take Action</h3>
+        <button class="modal-close-btn" onclick="closeActionModal()"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="actionForm" onsubmit="submitTaskAction(event)">
+          <input type="hidden" id="actionReportId"/>
+          <input type="hidden" id="actionType"/>
+
+          <div id="actionMessageContainer" style="margin-bottom:1rem;">
+            <label id="actionMessageLabel" style="font-size:0.85rem; font-weight:600; display:block; margin-bottom:0.4rem;">
+              Update Note:
+            </label>
+            <textarea id="actionMessageInput" class="eco-input" rows="4" style="width:100%; box-sizing:border-box;" placeholder="Provide specific operational details..."></textarea>
+          </div>
+
+          <!-- Evidence photo upload (shown only for submit_verification) -->
+          <div id="actionEvidenceContainer" style="margin-bottom:1.25rem; display:none;">
+            <label style="font-size:0.85rem; font-weight:600; display:block; margin-bottom:0.4rem;">
+              Upload Completion Photograph / Evidence:
+            </label>
+            <input type="file" id="actionEvidenceFile" accept="image/*" class="eco-input" style="width:100%; box-sizing:border-box;"/>
+            <small style="color:var(--text-muted); font-size:0.75rem; margin-top:4px; display:block;">
+              Clear photographic proof of remediation is required for Authority verification.
+            </small>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeActionModal()">Cancel</button>
+            <button type="submit" id="actionSubmitBtn" class="btn btn-primary">Confirm & Submit</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Global State
+    let currentWorkerEmail = '';
+    let currentWorkerName = '';
+    let currentWorkerOrg = '';
+    let activeTasksCache = [];
+    let workerLeafletMap = null;
+    let miniMapInstance = null;
+    let searchDebounceTimer = null;
+
+    // Category Metadata lookup
+    const CAT_META = {
+      waste_dumping: { label: 'Waste Dumping', icon: '🗑️', color: '#f59e0b' },
+      water_pollution: { label: 'Water Pollution', icon: '💧', color: '#06b6d4' },
+      air_pollution: { label: 'Air Pollution', icon: '🌫️', color: '#94a3b8' },
+      deforestation: { label: 'Deforestation', icon: '🌳', color: '#22c55e' },
+      noise_pollution: { label: 'Noise Pollution', icon: '🔊', color: '#a855f7' },
+      soil_contamination: { label: 'Soil Contamination', icon: '🌍', color: '#d97706' },
+      wildlife_harm: { label: 'Wildlife Harm', icon: '🦅', color: '#ec4899' },
+      other: { label: 'Environmental Hazard', icon: '⚠️', color: '#64748b' }
+    };
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // --- Authentication & Initialization ---
+    window.onload = async () => {
+      currentWorkerEmail = localStorage.getItem('userEmail') || '';
+      const role = localStorage.getItem('userRole');
+
+      // Security check: Only workers can access worker.html
+      if (!currentWorkerEmail) {
+        window.location.replace('signin.html');
+        return;
+      }
+      if (role !== 'worker') {
+        alert('Unauthorized access. This dashboard is restricted to Municipal Field Workers.');
+        if (role === 'authority') window.location.replace('authority.html');
+        else if (role === 'ewaste_handler') window.location.replace('ewaste.html');
+        else window.location.replace('main.html');
+        return;
+      }
+
+      currentWorkerName = localStorage.getItem('userFullname') || 'Field Specialist';
+      currentWorkerOrg = localStorage.getItem('userOrganization') || 'Municipal Works Squad';
+
+      // Set headers
+      document.getElementById('workerNameHeader').innerHTML = `
+        <i class="fas fa-user-circle"></i> ${escapeHtml(currentWorkerName)} <span style="font-weight:400; opacity:0.8;">(${escapeHtml(currentWorkerOrg)})</span>
+      `;
+
+      // Profile View data
+      document.getElementById('profFullName').textContent = currentWorkerName;
+      document.getElementById('profEmail').textContent = currentWorkerEmail;
+      document.getElementById('profOrg').textContent = currentWorkerOrg;
+
+      // Theme
+      const theme = localStorage.getItem('ecoTheme');
+      if (theme === 'light') document.body.classList.add('light');
+
+      // Initial Data Fetch
+      await loadWorkerDashboardData();
+      await loadWorkerTasks();
+      loadUnreadNotificationCount();
+    };
+
+    // --- Tab Switching ---
+    function switchWorkerTab(tabName, linkEl, filterValue) {
+      if (linkEl) {
+        document.querySelectorAll('.eco-sidebar .sidebar-link').forEach(l => l.classList.remove('active'));
+        linkEl.classList.add('active');
+      }
+
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+
+      if (tabName === 'dashboard') {
+        document.getElementById('viewDashboard').classList.add('active');
+        loadWorkerDashboardData();
+      } else if (tabName === 'tasks') {
+        document.getElementById('viewTasks').classList.add('active');
+        if (filterValue) {
+          document.getElementById('filterStatus').value = filterValue;
+        }
+        loadWorkerTasks();
+      } else if (tabName === 'map') {
+        document.getElementById('viewMap').classList.add('active');
+        setTimeout(initWorkerMap, 200);
+      } else if (tabName === 'notifications') {
+        document.getElementById('viewNotifications').classList.add('active');
+        loadWorkerNotifications();
+      } else if (tabName === 'messages') {
+        document.getElementById('viewMessages').classList.add('active');
+        loadWorkerMessagesInbox();
+      } else if (tabName === 'profile') {
+        document.getElementById('viewProfile').classList.add('active');
+        fetchWorkerProfileDetails();
+      }
+    }
+
+    // --- 1. Load Dashboard Live Stats (strictly from DB) ---
+    async function loadWorkerDashboardData() {
+      try {
+        const res = await fetch(`/api/worker/dashboard-stats?workerEmail=${encodeURIComponent(currentWorkerEmail)}`);
+        if (!res.ok) throw new Error("Failed to load statistics");
+        const stats = await res.json();
+
+        // Update top cards
+        document.getElementById('statAssignedTasks').textContent = stats.assignedTasks || 0;
+        document.getElementById('statPendingTasks').textContent = stats.pendingTasks || 0;
+        document.getElementById('statInProgress').textContent = stats.inProgress || 0;
+        document.getElementById('statAwaitingVerification').textContent = stats.awaitingVerification || 0;
+
+        // Also fetch and display immediate priority tasks on Dashboard view
+        const tasksRes = await fetch(`/api/worker/my-tasks?workerEmail=${encodeURIComponent(currentWorkerEmail)}&status=all`);
+        const tasks = await tasksRes.json();
+        renderDashboardPriorities(tasks);
+      } catch (err) {
+        console.error("Dashboard stats error:", err);
+      }
+    }
+
+    function renderDashboardPriorities(tasks) {
+      const container = document.getElementById('dashboardTasksList');
+      if (!tasks || tasks.length === 0) {
+        container.innerHTML = `
+          <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:3rem; text-align:center;">
+            <i class="fas fa-clipboard-check" style="font-size:2.5rem; color:#10b981; margin-bottom:1rem;"></i>
+            <h3 style="margin:0 0 0.5rem 0; font-size:1.15rem;">No Pending Assignments</h3>
+            <p style="color:var(--text-secondary); margin:0; font-size:0.9rem;">
+              You have completed all active field tasks. New assignments issued by the Municipal Authority will appear here automatically.
+            </p>
+          </div>
+        `;
+        return;
+      }
+
+      // Display top 3 unresolved tasks
+      const slice = tasks.slice(0, 3);
+      container.innerHTML = slice.map(task => createTaskCardHtml(task)).join('');
+    }
+
+    // --- 2. Load Tasks List with Filters ---
+    async function loadWorkerTasks() {
+      const status = document.getElementById('filterStatus').value;
+      const category = document.getElementById('filterCategory').value;
+      const priority = document.getElementById('filterPriority').value;
+      const search = document.getElementById('taskSearchInput').value;
+
+      const container = document.getElementById('assignedTasksList');
+      container.innerHTML = `
+        <div style="text-align:center; padding:3rem; color:var(--text-muted);">
+          <i class="fas fa-spinner fa-spin fa-2x"></i>
+          <p style="margin-top:0.75rem;">Loading tasks from database...</p>
+        </div>
+      `;
+
+      try {
+        let url = `/api/worker/my-tasks?workerEmail=${encodeURIComponent(currentWorkerEmail)}`;
+        if (status) url += `&status=${encodeURIComponent(status)}`;
+        if (category && category !== 'all') url += `&category=${encodeURIComponent(category)}`;
+        if (priority && priority !== 'all') url += `&priority=${encodeURIComponent(priority)}`;
+        if (search && search.trim()) url += `&search=${encodeURIComponent(search.trim())}`;
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("Tasks query failed");
+        const tasks = await res.json();
+        activeTasksCache = tasks;
+
+        if (tasks.length === 0) {
+          container.innerHTML = `
+            <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:3rem; text-align:center;">
+              <i class="fas fa-filter" style="font-size:2rem; color:var(--text-muted); margin-bottom:0.75rem;"></i>
+              <h3 style="margin:0 0 0.4rem 0;">No Complaints Match Filters</h3>
+              <p style="color:var(--text-secondary); font-size:0.85rem; margin:0;">
+                Try adjusting your status, category, or search filters.
+              </p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = tasks.map(task => createTaskCardHtml(task)).join('');
+      } catch (err) {
+        console.error("Tasks error:", err);
+        container.innerHTML = `<div class="error" style="padding:1rem;">Failed to load assigned tasks. Ensure the server is reachable.</div>`;
+      }
+    }
+
+    function debounceTaskSearch() {
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(loadWorkerTasks, 300);
+    }
+
+    // --- Task Card HTML Builder ---
+    function createTaskCardHtml(task) {
+      const cat = CAT_META[task.category] || CAT_META.other;
+      const priority = task.assignmentPriority || 'High';
+      const workerStatus = task.workerStatus || 'assigned';
+      const statusLabel = workerStatus.replace(/_/g, ' ').toUpperCase();
+      const reportIdShort = String(task._id).substring(0, 8);
+      const assignedDate = task.assignedAt ? new Date(task.assignedAt).toLocaleDateString() : 'Recent';
+      const categoryImages = {
+        water_pollution: '/uploads/water-pollution-river.jpg',
+        air_pollution: '/uploads/air-pollution-smog.jpg',
+        waste_dumping: '/uploads/waste-dumping-road.jpg',
+        soil_contamination: '/uploads/soil-contamination.jpg',
+        deforestation: '/uploads/deforestation-urban.jpg',
+        noise_pollution: '/uploads/noise-pollution-site.jpg',
+        wildlife_harm: '/uploads/water-pollution-river.jpg',
+        other: '/uploads/waste-dumping-road.jpg'
+      };
+
+      let photoSrc = '';
+      if (task.image && task.image !== 'evidence-default.jpg' && task.image !== 'air-pollution.jpg') {
+        photoSrc = task.image.startsWith('http') ? task.image : `/uploads/${task.image}`;
+      } else {
+        photoSrc = categoryImages[task.category] || '/uploads/waste-dumping-road.jpg';
+      }
+
+      return `
+        <article class="task-card" id="task-card-${task._id}">
+          <div class="task-header">
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              <span style="font-size:1.15rem;">${cat.icon}</span>
+              <span style="font-weight:700; font-size:0.85rem; color:var(--text-primary);">${cat.label}</span>
+              <span class="priority-badge priority-${priority}">Priority: ${priority}</span>
+              <span style="font-size:0.75rem; color:#f59e0b; font-weight:700;"><i class="fas fa-bolt"></i> ${task.votes} Upvotes</span>
+              <span style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">#REP-${reportIdShort}</span>
+            </div>
+            <div>
+              <span class="status-badge-worker status-${workerStatus}">
+                ● ${statusLabel}
+              </span>
+            </div>
+          </div>
+
+          <div class="task-body">
+            <div>
+              ${photoSrc
+                ? `<img src="${photoSrc}" alt="${escapeHtml(task.title)}" class="task-photo-thumb" onerror="this.onerror=null; this.parentElement.innerHTML='<div class=\\'task-photo-thumb\\'>📸</div>'"/>`
+                : `<div class="task-photo-thumb"><i class="fas fa-camera"></i></div>`
+              }
+            </div>
+
+            <div class="task-details">
+              <h3 class="task-title">${escapeHtml(task.title)}</h3>
+              <p class="task-desc">${escapeHtml(task.description)}</p>
+
+              <div class="task-meta-grid">
+                <div class="meta-item">
+                  <span class="meta-item-label">Location</span>
+                  <span class="meta-item-value">${escapeHtml(task.locality || task.city || 'Civic Zone')}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item-label">Assigned On</span>
+                  <span class="meta-item-value">${assignedDate}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item-label">Responsible Dept</span>
+                  <span class="meta-item-value">${escapeHtml(task.assignedByDept || 'Environment Oversight Cell')}</span>
+                </div>
+                <div class="meta-item">
+                  <span class="meta-item-label">Authority</span>
+                  <span class="meta-item-value">${escapeHtml(task.assignedByName || 'Municipal Official')}</span>
+                </div>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-top:auto;">
+                <div style="font-size:0.8rem; color:var(--text-muted);">
+                  <i class="fas fa-map-marker-alt"></i> ${escapeHtml(task.locationAddress || (task.city + ', Maharashtra'))}
+                </div>
+                <button class="btn btn-primary" onclick="openTaskModal('${task._id}')" style="padding:0.55rem 1.1rem; font-size:0.85rem;">
+                  <i class="fas fa-folder-open"></i> View Task Details
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    // --- 3. Detailed Complaint View Modal ---
+    async function openTaskModal(taskId) {
+      const modal = document.getElementById('taskDetailModal');
+      const body = document.getElementById('modalReportBody');
+
+      body.innerHTML = `
+        <div style="text-align:center; padding:3rem; color:var(--text-muted);">
+          <i class="fas fa-spinner fa-spin fa-2x"></i>
+          <p style="margin-top:0.75rem;">Loading complaint dossier from database...</p>
+        </div>
+      `;
+      modal.classList.add('active');
+
+      try {
+        const res = await fetch(`/api/worker/task/${taskId}?workerEmail=${encodeURIComponent(currentWorkerEmail)}`);
+        if (!res.ok) throw new Error("Could not retrieve task details");
+        const report = await res.json();
+
+        const cat = CAT_META[report.category] || CAT_META.other;
+        const priority = report.assignmentPriority || 'High';
+        const workerStatus = report.workerStatus || 'assigned';
+        const categoryImages = { water_pollution: '/uploads/water-pollution-river.jpg', air_pollution: '/uploads/air-pollution-smog.jpg', waste_dumping: '/uploads/waste-dumping-road.jpg', soil_contamination: '/uploads/soil-contamination.jpg', deforestation: '/uploads/deforestation-urban.jpg', noise_pollution: '/uploads/noise-pollution-site.jpg', wildlife_harm: '/uploads/water-pollution-river.jpg', other: '/uploads/waste-dumping-road.jpg' };
+        const photoSrc = (report.image && report.image !== 'evidence-default.jpg' && report.image !== 'air-pollution.jpg') ? (report.image.startsWith('http') ? report.image : `/uploads/${report.image}`) : (categoryImages[report.category] || '/uploads/waste-dumping-road.jpg');
+        const submissionDate = new Date(report.createdAt).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+        const assignedDate = report.assignedAt ? new Date(report.assignedAt).toLocaleDateString('en-US', { year:'numeric', month:'short', day:'numeric' }) : 'Recently';
+
+        const lat = (report.issueLatitude !== undefined && report.issueLatitude !== null) ? Number(report.issueLatitude) : (report.latitude !== undefined ? Number(report.latitude) : 18.5204);
+        const lng = (report.issueLongitude !== undefined && report.issueLongitude !== null) ? Number(report.issueLongitude) : (report.longitude !== undefined ? Number(report.longitude) : 73.8567);
+        const navUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+
+        document.getElementById('modalReportCategory').textContent = `${cat.icon} ${cat.label} · Upvotes: ${report.votes}`;
+        document.getElementById('modalReportTitle').textContent = report.title;
+
+        // Build Progress Timeline HTML
+        const updatesList = (report.progressUpdates && report.progressUpdates.length > 0)
+          ? report.progressUpdates.map(u => `
+              <div class="timeline-item">
+                <div class="timeline-item-header">
+                  <span><strong>${escapeHtml(u.authorName)} (${u.authorRole})</strong> — ${u.updateType.replace(/_/g, ' ').toUpperCase()}</span>
+                  <span>${new Date(u.createdAt).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                </div>
+                <div style="color:var(--text-primary); line-height:1.4;">${escapeHtml(u.message)}</div>
+                ${u.evidenceImage ? `
+                  <div style="margin-top:0.5rem;">
+                    <a href="/uploads/${u.evidenceImage}" target="_blank" style="font-size:0.75rem; color:#34d399; text-decoration:none;">
+                      <i class="fas fa-image"></i> View Uploaded Evidence Photograph
+                    </a>
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')
+          : '<p style="color:var(--text-muted); font-size:0.85rem; font-style:italic;">No progress updates recorded yet.</p>';
+
+        // Build Action Buttons based on lifecycle
+        let actionButtonsHtml = '';
+        if (workerStatus === 'assigned') {
+          actionButtonsHtml += `
+            <button class="btn-action btn-acknowledge" onclick="showActionInput('${report._id}', 'acknowledge', 'Acknowledge Assignment')">
+              <i class="fas fa-check-circle"></i> Acknowledge Assignment
+            </button>
+            <button class="btn-action btn-start" onclick="showActionInput('${report._id}', 'start_work', 'Start Work')">
+              <i class="fas fa-tools"></i> Start Work Immediately
+            </button>
+          `;
+        } else if (workerStatus === 'acknowledged') {
+          actionButtonsHtml += `
+            <button class="btn-action btn-start" onclick="showActionInput('${report._id}', 'start_work', 'Start Work')">
+              <i class="fas fa-tools"></i> Start Work
+            </button>
+          `;
+        }
+
+        if (workerStatus === 'in_progress' || workerStatus === 'acknowledged' || workerStatus === 'returned_for_work') {
+          actionButtonsHtml += `
+            <button class="btn-action btn-update" onclick="showActionInput('${report._id}', 'progress_update', 'Add Progress Update')">
+              <i class="fas fa-pen-alt"></i> Add Progress Update
+            </button>
+            <button class="btn-action btn-obstacle" onclick="showActionInput('${report._id}', 'obstacle', 'Report an Obstacle')">
+              <i class="fas fa-exclamation-triangle"></i> Report Obstacle
+            </button>
+            <button class="btn-action btn-evidence" onclick="showActionInput('${report._id}', 'submit_verification', 'Upload Completion Evidence')">
+              <i class="fas fa-camera"></i> Upload Evidence &amp; Submit for Verification
+            </button>
+          `;
+        } else if (workerStatus === 'awaiting_verification') {
+          actionButtonsHtml += `
+            <span style="font-size:0.85rem; color:#34d399; font-weight:600; display:flex; align-items:center; gap:6px;">
+              <i class="fas fa-check-circle"></i> Completion evidence submitted. Awaiting Municipal Authority sign-off.
+            </span>
+          `;
+        } else if (workerStatus === 'resolved') {
+          actionButtonsHtml += `
+            <span style="font-size:0.85rem; color:#4ade80; font-weight:700; display:flex; align-items:center; gap:6px;">
+              <i class="fas fa-award"></i> Complaint verified and resolved by Municipal Authority.
+            </span>
+          `;
+        }
+
+        body.innerHTML = `
+          <!-- 1. COMPLAINT INFORMATION -->
+          <div class="detail-section-title"><i class="fas fa-info-circle"></i> 1. Complaint Information</div>
+          <div style="display:grid; grid-template-columns: 220px 1fr; gap:1.25rem; margin-bottom:1rem;">
+            <div>
+              ${photoSrc
+                ? `<a href="${photoSrc}" target="_blank"><img src="${photoSrc}" style="width:100%; height:160px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color);"/></a>`
+                : `<div style="height:160px; background:var(--bg-surface); border-radius:8px; display:flex; align-items:center; justify-content:center; color:var(--text-muted);"><i class="fas fa-image fa-2x"></i></div>`
+              }
+              <div style="font-size:0.75rem; color:var(--text-muted); margin-top:4px; text-align:center;">Citizen photograph</div>
+            </div>
+            <div>
+              <p style="color:var(--text-secondary); line-height:1.6; margin:0 0 0.75rem 0;">${escapeHtml(report.description)}</p>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.82rem; background:rgba(0,0,0,0.15); padding:0.6rem 0.8rem; border-radius:8px;">
+                <div><strong>Submission Date:</strong> ${submissionDate}</div>
+                <div><strong>Citizen Upvotes:</strong> <span style="color:#fbbf24; font-weight:700;">${report.votes}</span> (Escalated &gt; 10)</div>
+                <div><strong>Escalated To:</strong> ${escapeHtml(report.escalatedToMunicipalCorp || 'Municipal Corporation')}</div>
+                <div><strong>Current Lifecycle:</strong> <span class="status-badge-worker status-${workerStatus}">${workerStatus.toUpperCase()}</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. LOCATION & NAVIGATION -->
+          <div class="detail-section-title"><i class="fas fa-map-marked-alt"></i> 2. Field Location &amp; Coordinates</div>
+          <div style="font-size:0.88rem; margin-bottom:0.4rem;">
+            <strong>Address:</strong> ${escapeHtml(report.locationAddress || (report.locality + ', ' + report.city))}
+          </div>
+          <div style="font-size:0.82rem; color:var(--text-secondary); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+            <span><strong>GPS Coordinates:</strong> ${lat.toFixed(5)}, ${lng.toFixed(5)}</span>
+            <a href="${navUrl}" target="_blank" class="btn btn-secondary" style="padding:4px 10px; font-size:0.8rem; text-decoration:none;">
+              <i class="fas fa-directions"></i> Open in Google Maps Navigation
+            </a>
+          </div>
+          <div id="miniLocationMap"></div>
+
+          <!-- 3. ASSIGNMENT & AUTHORITY INSTRUCTIONS -->
+          <div class="detail-section-title"><i class="fas fa-file-contract"></i> 3. Authority Work Assignment</div>
+          <div class="instructions-box">
+            <div style="font-size:0.8rem; color:#fbbf24; font-weight:700; text-transform:uppercase; margin-bottom:4px;">
+              <i class="fas fa-scroll"></i> Instructions from ${escapeHtml(report.assignedByName || 'Municipal Commissioner')} (${escapeHtml(report.assignedByDept || 'Environment Oversight')})
+            </div>
+            <div style="font-size:0.92rem; color:var(--text-primary); line-height:1.5;">
+              ${escapeHtml(report.assignmentInstructions || 'Perform field inspection, execute standard environmental cleanup, and upload verified completion photos.')}
+            </div>
+            <div style="margin-top:0.6rem; font-size:0.8rem; color:var(--text-secondary); display:flex; gap:1.25rem;">
+              <span><strong>Assigned:</strong> ${assignedDate}</span>
+              <span><strong>Priority:</strong> <span class="priority-badge priority-${priority}">${priority}</span></span>
+              ${report.expectedCompletionDate ? `<span><strong>Expected Target:</strong> ${new Date(report.expectedCompletionDate).toLocaleDateString()}</span>` : ''}
+            </div>
+          </div>
+
+          <!-- IF RETURNED FOR ADDITIONAL WORK: REASON BANNER -->
+          ${(workerStatus === 'returned_for_work' && report.authorityReview) ? `
+            <div class="rework-box">
+              <strong style="color:#ef4444; font-size:0.85rem;"><i class="fas fa-undo"></i> Additional Work Requested by Municipal Authority:</strong>
+              <p style="margin:4px 0 0 0; font-size:0.88rem; color:var(--text-primary);">
+                ${escapeHtml(report.authorityReview.feedback || 'Please follow up on incomplete remediation and provide clearer photographic proof.')}
+              </p>
+            </div>
+          ` : ''}
+
+          <!-- 4. PROGRESS UPDATES & EVIDENCE -->
+          <div class="detail-section-title"><i class="fas fa-stream"></i> 4. Operational Progress &amp; Audit Trail</div>
+          <div class="timeline-list">
+            ${updatesList}
+          </div>
+
+          <!-- 5. TASK MESSAGING WITH AUTHORITY -->
+          <div class="detail-section-title"><i class="fas fa-comments"></i> 5. Task Messaging with Municipal Authority</div>
+          <div id="taskMessagesContainer" style="max-height:180px; overflow-y:auto; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:8px; padding:0.75rem; margin-bottom:0.75rem;">
+            <!-- Loaded via loadTaskMessages -->
+          </div>
+          <div style="display:flex; gap:0.5rem;">
+            <input type="text" id="taskMessageInput" class="eco-input" placeholder="Send direct inquiry to Municipal Authority regarding this task..." style="flex:1; padding:6px 10px; font-size:0.85rem;"/>
+            <button class="btn btn-secondary" onclick="sendTaskMessage('${report._id}')" style="padding:6px 14px; font-size:0.85rem;">
+              <i class="fas fa-paper-plane"></i> Send
+            </button>
+          </div>
+
+          <!-- 6. WORKING CONTROLS / ACTIONS -->
+          <div class="actions-bar-worker">
+            ${actionButtonsHtml}
+          </div>
+        `;
+
+        // Render Leaflet mini map for location preview
+        setTimeout(() => {
+          if (miniMapInstance) {
+            miniMapInstance.remove();
+            miniMapInstance = null;
+          }
+          miniMapInstance = L.map('miniLocationMap').setView([lat, lng], 14);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+          }).addTo(miniMapInstance);
+          L.marker([lat, lng]).addTo(miniMapInstance)
+            .bindPopup(`<strong>${escapeHtml(report.title)}</strong><br>${escapeHtml(report.locality || '')}`)
+            .openPopup();
+        }, 200);
+
+        // Load Messages
+        loadTaskMessages(report._id);
+
+      } catch (err) {
+        console.error("Modal detail error:", err);
+        body.innerHTML = `<div class="error" style="padding:1rem;">Failed to load task details.</div>`;
+      }
+    }
+
+    function closeTaskModal() {
+      document.getElementById('taskDetailModal').classList.remove('active');
+      if (miniMapInstance) {
+        miniMapInstance.remove();
+        miniMapInstance = null;
+      }
+    }
+
+    // --- 4. Task Actions Modal & Submission ---
+    function showActionInput(reportId, actionType, title) {
+      document.getElementById('actionReportId').value = reportId;
+      document.getElementById('actionType').value = actionType;
+      document.getElementById('actionModalTitle').textContent = title;
+      document.getElementById('actionMessageInput').value = '';
+      document.getElementById('actionEvidenceFile').value = '';
+
+      const evidenceContainer = document.getElementById('actionEvidenceContainer');
+      const messageLabel = document.getElementById('actionMessageLabel');
+
+      if (actionType === 'submit_verification') {
+        evidenceContainer.style.display = 'block';
+        messageLabel.textContent = 'Completion Summary & Field Observations:';
+        document.getElementById('actionMessageInput').placeholder = 'Describe cleanup operations performed, quantities cleared, and verified conditions...';
+      } else if (actionType === 'obstacle') {
+        evidenceContainer.style.display = 'none';
+        messageLabel.textContent = 'Describe the Obstacle / Site Blocker:';
+        document.getElementById('actionMessageInput').placeholder = 'Specify any access denial, safety hazard, heavy equipment requirements, or jurisdiction conflicts...';
+      } else if (actionType === 'acknowledge') {
+        evidenceContainer.style.display = 'none';
+        messageLabel.textContent = 'Acknowledgment Notes (Optional):';
+        document.getElementById('actionMessageInput').placeholder = 'Field team dispatched, expected on site shortly...';
+      } else if (actionType === 'start_work') {
+        evidenceContainer.style.display = 'none';
+        messageLabel.textContent = 'Commencement Notes (Optional):';
+        document.getElementById('actionMessageInput').placeholder = 'On-site operations started with equipment and team...';
+      } else {
+        evidenceContainer.style.display = 'none';
+        messageLabel.textContent = 'Progress Notes:';
+        document.getElementById('actionMessageInput').placeholder = 'Provide current status of remediation...';
+      }
+
+      document.getElementById('actionInputModal').classList.add('active');
+    }
+
+    function closeActionModal() {
+      document.getElementById('actionInputModal').classList.remove('active');
+    }
+
+    async function submitTaskAction(e) {
+      e.preventDefault();
+      const reportId = document.getElementById('actionReportId').value;
+      const action = document.getElementById('actionType').value;
+      const message = document.getElementById('actionMessageInput').value;
+      const fileInput = document.getElementById('actionEvidenceFile');
+
+      const submitBtn = document.getElementById('actionSubmitBtn');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Submitting...';
+
+      const formData = new FormData();
+      formData.append('workerEmail', currentWorkerEmail);
+      formData.append('action', action);
+      formData.append('message', message);
+      formData.append('notes', message);
+
+      if (action === 'submit_verification' && fileInput.files.length > 0) {
+        formData.append('evidenceImage', fileInput.files[0]);
+      }
+
+      try {
+        const res = await fetch(`/api/worker/task/${reportId}/action`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Action failed');
+
+        alert(data.message);
+        closeActionModal();
+
+        // Refresh modals and lists
+        openTaskModal(reportId);
+        loadWorkerTasks();
+        loadWorkerDashboardData();
+      } catch (err) {
+        alert('Action error: ' + err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Confirm & Submit';
+      }
+    }
+
+    // --- Task Messages Communication ---
+    async function loadTaskMessages(reportId) {
+      const container = document.getElementById('taskMessagesContainer');
+      try {
+        const res = await fetch(`/api/reports/${reportId}/messages?userEmail=${encodeURIComponent(currentWorkerEmail)}`);
+        const msgs = await res.json();
+        if (!msgs || msgs.length === 0) {
+          container.innerHTML = `<p style="font-size:0.8rem; color:var(--text-muted); margin:0;">No direct messages exchanged on this task yet. Type below to communicate with Authority.</p>`;
+          return;
+        }
+
+        container.innerHTML = msgs.map(m => `
+          <div style="margin-bottom:0.4rem; padding:4px 8px; border-radius:6px; background:${m.authorRole === 'worker' ? 'rgba(245,158,11,0.08)' : 'rgba(59,130,246,0.08)'}; font-size:0.8rem;">
+            <div style="font-size:0.7rem; color:var(--text-muted); display:flex; justify-content:space-between;">
+              <span><strong>${escapeHtml(m.authorName)} (${m.authorRole})</strong></span>
+              <span>${new Date(m.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+            </div>
+            <div style="color:var(--text-primary); margin-top:2px;">${escapeHtml(m.message)}</div>
+          </div>
+        `).join('');
+        container.scrollTop = container.scrollHeight;
+      } catch (err) {
+        container.innerHTML = `<span style="font-size:0.75rem; color:var(--text-muted);">Failed to load messages.</span>`;
+      }
+    }
+
+    async function sendTaskMessage(reportId) {
+      const input = document.getElementById('taskMessageInput');
+      const text = input.value.trim();
+      if (!text) return;
+
+      try {
+        const res = await fetch(`/api/reports/${reportId}/messages`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userEmail: currentWorkerEmail, text })
+        });
+        if (res.ok) {
+          input.value = '';
+          loadTaskMessages(reportId);
+        }
+      } catch (e) {
+        alert('Failed to send message');
+      }
+    }
+
+    // --- 5. Task Map (Requirement 6) ---
+    async function initWorkerMap() {
+      if (workerLeafletMap) {
+        workerLeafletMap.invalidateSize();
+        return;
+      }
+
+      workerLeafletMap = L.map('workerTaskMap').setView([18.5204, 73.8567], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(workerLeafletMap);
+
+      try {
+        const res = await fetch(`/api/worker/task-map?workerEmail=${encodeURIComponent(currentWorkerEmail)}`);
+        const markers = await res.json();
+
+        if (markers.length === 0) {
+          return;
+        }
+
+        const bounds = [];
+        markers.forEach(m => {
+          if (!m.lat || !m.lng) return;
+          bounds.push([m.lat, m.lng]);
+
+          const marker = L.marker([m.lat, m.lng]).addTo(workerLeafletMap);
+          marker.bindPopup(`
+            <div style="font-family:'Inter',sans-serif; min-width:180px;">
+              <strong style="color:#111; font-size:0.9rem;">${escapeHtml(m.title)}</strong>
+              <div style="font-size:0.75rem; color:#666; margin:3px 0;">${escapeHtml(m.locality)}, ${escapeHtml(m.city)}</div>
+              <div style="margin:4px 0;">
+                <span class="priority-badge priority-${m.priority}">${m.priority} Priority</span>
+                <span style="font-size:0.72rem; font-weight:700; color:#3b82f6;">● ${m.status.toUpperCase()}</span>
+              </div>
+              <button onclick="openTaskModal('${m.id}')" style="background:#16845B; color:#fff; border:none; padding:4px 8px; border-radius:4px; font-size:0.75rem; cursor:pointer; width:100%; margin-top:4px;">
+                Open Details
+              </button>
+            </div>
+          `);
+        });
+
+        if (bounds.length > 0) {
+          workerLeafletMap.fitBounds(bounds, { padding: [40, 40] });
+        }
+      } catch (err) {
+        console.error("Map load error:", err);
+      }
+    }
+
+    // --- 6. Notifications & Messages View ---
+    async function loadWorkerNotifications() {
+      const container = document.getElementById('notificationsContainer');
+      container.innerHTML = `<div style="text-align:center; padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div>`;
+
+      try {
+        const res = await fetch(`/api/worker/notifications?workerEmail=${encodeURIComponent(currentWorkerEmail)}`);
+        const notifs = await res.json();
+
+        if (notifs.length === 0) {
+          container.innerHTML = `
+            <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:2rem; text-align:center; color:var(--text-muted);">
+              <i class="fas fa-bell-slash fa-2x" style="margin-bottom:0.5rem;"></i>
+              <p style="margin:0;">No notifications at this time.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = notifs.map(n => `
+          <div style="background:var(--bg-card); border:1px solid ${n.isRead ? 'var(--border-color)' : 'rgba(245,158,11,0.4)'}; border-left:4px solid ${n.isRead ? 'var(--border-color)' : '#f59e0b'}; border-radius:8px; padding:1rem 1.25rem; margin-bottom:0.75rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <strong style="color:var(--text-primary); font-size:0.95rem;">${escapeHtml(n.title)}</strong>
+              <span style="font-size:0.75rem; color:var(--text-muted);">${new Date(n.createdAt).toLocaleDateString()} ${new Date(n.createdAt).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}</span>
+            </div>
+            <p style="margin:0 0 0.5rem 0; color:var(--text-secondary); font-size:0.88rem; line-height:1.4;">${escapeHtml(n.message)}</p>
+            ${n.reportId ? `
+              <button class="btn btn-secondary" onclick="openTaskModal('${n.reportId}')" style="padding:3px 10px; font-size:0.78rem;">
+                <i class="fas fa-external-link-alt"></i> View Task
+              </button>
+            ` : ''}
+          </div>
+        `).join('');
+      } catch (e) {
+        container.innerHTML = `<div class="error">Failed to load notifications.</div>`;
+      }
+    }
+
+    async function loadUnreadNotificationCount() {
+      try {
+        const res = await fetch(`/api/worker/notifications?workerEmail=${encodeURIComponent(currentWorkerEmail)}`);
+        const notifs = await res.json();
+        const unread = notifs.filter(n => !n.isRead).length;
+        const badge = document.getElementById('unreadNotifCount');
+        if (unread > 0) {
+          badge.textContent = unread;
+          badge.style.display = 'inline-block';
+        } else {
+          badge.style.display = 'none';
+        }
+      } catch (e) {}
+    }
+
+    async function markAllNotificationsRead() {
+      try {
+        await fetch('/api/worker/notifications/mark-read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ workerEmail: currentWorkerEmail })
+        });
+        loadWorkerNotifications();
+        loadUnreadNotificationCount();
+      } catch (e) {}
+    }
+
+    async function loadWorkerMessagesInbox() {
+      const container = document.getElementById('messagesInboxContainer');
+      container.innerHTML = `<div style="text-align:center; padding:2rem;"><i class="fas fa-spinner fa-spin"></i></div>`;
+
+      try {
+        const res = await fetch(`/api/worker/my-tasks?workerEmail=${encodeURIComponent(currentWorkerEmail)}&status=all`);
+        const tasks = await res.json();
+
+        const activeWithMessages = tasks.filter(t => t.taskMessages && t.taskMessages.length > 0);
+        if (activeWithMessages.length === 0) {
+          container.innerHTML = `
+            <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:2rem; text-align:center; color:var(--text-muted);">
+              <i class="fas fa-comments fa-2x" style="margin-bottom:0.5rem;"></i>
+              <p style="margin:0;">No active task message threads. You can send messages directly inside any task details view.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = activeWithMessages.map(t => {
+          const lastMsg = t.taskMessages[t.taskMessages.length - 1];
+          return `
+            <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:8px; padding:1rem 1.25rem; margin-bottom:0.75rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+              <div>
+                <strong style="color:var(--text-primary); font-size:0.95rem;">${escapeHtml(t.title)}</strong>
+                <div style="font-size:0.8rem; color:var(--text-secondary); margin-top:3px;">
+                  Latest: <em>"${escapeHtml(lastMsg.message)}"</em> — ${escapeHtml(lastMsg.authorName)} (${lastMsg.authorRole})
+                </div>
+              </div>
+              <button class="btn btn-primary" onclick="openTaskModal('${t._id}')" style="padding:6px 14px; font-size:0.82rem;">
+                Open Discussion
+              </button>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {
+        container.innerHTML = `<div class="error">Failed to load message threads.</div>`;
+      }
+    }
+
+    async function fetchWorkerProfileDetails() {
+      try {
+        const res = await fetch('/user/stats?email=' + encodeURIComponent(currentWorkerEmail));
+        if (res.ok) {
+          const data = await res.json();
+          document.getElementById('profPoints').textContent = (data.ecoPoints || 340) + ' PTS';
+        }
+      } catch (e) {}
+    }
+
+    function toggleDark(e) {
+      if (e) e.preventDefault();
+      document.body.classList.toggle('light');
+      localStorage.setItem('ecoTheme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    function logout(e) {
+      if (e) e.preventDefault();
+      if (!confirm('Are you sure you want to log out from the Field Worker session?')) return;
+      ['userEmail','userFullname','userRole','userOrganization','loginTime','handlerType','serviceAreas'].forEach(k => localStorage.removeItem(k));
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>

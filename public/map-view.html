@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Map View – EcoVoice</title>
+  <meta name="description" content="View all environmental reports on an interactive map. Identify pollution hotspots across India."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    #map {
+      height: calc(100vh - var(--header-height) - 7rem);
+      border-radius: var(--border-radius-lg);
+      border: 1px solid var(--border-color);
+      box-shadow: var(--shadow-md);
+      min-height: 400px;
+    }
+
+    /* ── Search Bar ── */
+    .map-search-wrapper {
+      position: relative;
+      flex: 1;
+      max-width: 420px;
+    }
+    #mapSearchInput {
+      padding-left: 38px;
+      padding-right: 36px;
+      font-size: 0.875rem;
+      width: 100%;
+    }
+    .search-icon {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      pointer-events: none;
+    }
+    .search-clear {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      cursor: pointer;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      display: none;
+      background: none;
+      border: none;
+      padding: 2px 4px;
+      border-radius: 4px;
+      transition: color 0.2s;
+    }
+    .search-clear:hover { color: var(--text-primary); }
+
+    /* ── Autocomplete Dropdown ── */
+    #searchDropdown {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0; right: 0;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      box-shadow: var(--shadow-lg);
+      z-index: 9999;
+      overflow: hidden;
+      display: none;
+      animation: dropdownIn 0.15s ease;
+    }
+    @keyframes dropdownIn {
+      from { opacity: 0; transform: translateY(-6px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .dropdown-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.65rem;
+      padding: 0.7rem 1rem;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border-color);
+      transition: background 0.15s;
+    }
+    .dropdown-item:last-child { border-bottom: none; }
+    .dropdown-item:hover, .dropdown-item.focused { background: var(--bg-hover); }
+    .dropdown-item .di-icon {
+      font-size: 1rem;
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .dropdown-item .di-name {
+      font-size: 0.875rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+    .dropdown-item .di-detail {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .dropdown-loading, .dropdown-empty {
+      padding: 0.8rem 1rem;
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      text-align: center;
+    }
+
+    /* ── Map Stats Bar ── */
+    .map-stats-bar {
+      display: flex;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+    .map-stat {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 20px;
+      padding: 0.3rem 0.85rem;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+    .map-stat .stat-dot {
+      width: 9px; height: 9px; border-radius: 50%;
+    }
+
+    /* ── Legend ── */
+    .map-legend {
+      position: absolute;
+      bottom: 2rem; right: 2rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius);
+      padding: 1rem;
+      z-index: 1000;
+      box-shadow: var(--shadow-md);
+      min-width: 170px;
+    }
+    .legend-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 0.65rem;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.8rem; margin-bottom: 0.4rem;
+      color: var(--text-secondary);
+    }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+
+    /* ── Locate Me btn ── */
+    #locateMeBtn {
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header class="eco-header">
+    <div class="header-brand"><span class="brand-icon">🌿</span> EcoVoice</div>
+    <div style="font-size:0.875rem; color:var(--green-400); font-weight:600;">
+      <i class="fas fa-map-marked-alt"></i> Environmental Issues Map
+    </div>
+    <div class="header-right">
+      <a href="main.html" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back to Feed</a>
+    </div>
+  </header>
+
+  <aside class="eco-sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a href="main.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-home"></i></span> Home</a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">Create & Act</div>
+    <a href="create.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-plus-circle"></i></span> Report Issue</a>
+    <a href="ewaste.html" class="sidebar-link ewaste-link"><span class="link-icon">♻️</span> E-Waste Disposal</a>
+    <a href="community.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-comments"></i></span> Community Chat</a>
+    <a href="fund-requests.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> Remediation Funds</a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
+    <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> Profile</a>
+    <a href="activity.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-list-ul"></i></span> My Activity</a>
+    <a href="map-view.html" class="sidebar-link active"><span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> Map View</a>
+    <div style="flex:1;"></div>
+    <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);"><span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> Log Out</a>
+  </aside>
+
+  <main class="eco-main" style="position:relative;">
+    <!-- Header row -->
+    <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
+      <div>
+        <h1 class="page-title">🗺️ Environmental Issues Map</h1>
+        <p class="page-subtitle">Interactive map of all reported problems across India — click any marker for details</p>
+      </div>
+
+      <!-- Search Controls -->
+      <div style="display:flex; gap:8px; align-items:center;">
+        <div class="map-search-wrapper">
+          <i class="fas fa-search search-icon"></i>
+          <input
+            type="text"
+            id="mapSearchInput"
+            class="eco-input"
+            placeholder="Search city, area, pin code..."
+            autocomplete="off"
+          />
+          <button class="search-clear" id="searchClearBtn" title="Clear">✕</button>
+          <div id="searchDropdown"></div>
+        </div>
+        <button id="locateMeBtn" class="btn btn-secondary btn-sm" title="Use my location">
+          <i class="fas fa-crosshairs"></i> Locate Me
+        </button>
+      </div>
+    </div>
+
+    <!-- Live Stats Bar -->
+    <div class="map-stats-bar">
+      <div class="map-stat"><div class="stat-dot" style="background:#ef4444;"></div> <span id="statUnsolved">—</span> Unsolved</div>
+      <div class="map-stat"><div class="stat-dot" style="background:#f59e0b;"></div> <span id="statProgress">—</span> In Progress</div>
+      <div class="map-stat"><div class="stat-dot" style="background:#10b981;"></div> <span id="statSolved">—</span> Resolved</div>
+      <div class="map-stat"><div class="stat-dot" style="background:#fbbf24; border:2px solid #ef4444;"></div> <span id="statEscalated">—</span> Escalated</div>
+      <div class="map-stat" style="margin-left:auto;"><i class="fas fa-database" style="color:var(--green-400);"></i> <span id="statTotal">—</span> Total Reports</div>
+    </div>
+
+    <!-- Map Container -->
+    <div id="map"></div>
+
+    <!-- Legend -->
+    <div class="map-legend">
+      <div class="legend-title">Legend</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#ef4444;"></div> Unsolved</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;"></div> In Progress</div>
+      <div class="legend-item"><div class="legend-dot" style="background:#10b981;"></div> Resolved</div>
+      <div class="legend-item" style="border-top:1px solid var(--border-color); padding-top:6px; margin-top:6px;">
+        <div class="legend-dot" style="background:#fbbf24; border:2px solid #ef4444;"></div> Escalated (10+ votes)
+      </div>
+      <div class="legend-item" style="margin-top:6px;">
+        <div class="legend-dot" style="background:#3b82f6; opacity:0.5;"></div> AI Hotspot Zone
+      </div>
+    </div>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    // ── Colour & icon maps ──────────────────────────────────────────
+    const statusColors = {
+      'unsolved':    '#ef4444',
+      'in-progress': '#f59e0b',
+      'solved':      '#10b981'
+    };
+    const categoryIcons = {
+      'air_pollution':      '🌫️',
+      'water_pollution':    '💧',
+      'deforestation':      '🌳',
+      'waste_dumping':      '🗑️',
+      'noise_pollution':    '🔊',
+      'soil_contamination': '🌍',
+      'wildlife_harm':      '🦅',
+      'other':              '⚠️'
+    };
+
+    // ── Init Leaflet map ─────────────────────────────────────────────
+    const map = L.map('map', { zoomControl: true }).setView([20.5937, 78.9629], 5);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '© OpenStreetMap contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    // Dark mode filter
+    const mapEl = document.getElementById('map');
+    const theme = localStorage.getItem('ecoTheme');
+    if (theme !== 'light' && !document.body.classList.contains('light')) {
+      mapEl.style.filter = 'invert(1) hue-rotate(180deg) brightness(0.9)';
+    }
+    if (theme === 'light') document.body.classList.add('light');
+
+    // ── Location Search (via /geocode server proxy) ──────────────────
+    const searchInput  = document.getElementById('mapSearchInput');
+    const dropdown     = document.getElementById('searchDropdown');
+    const clearBtn     = document.getElementById('searchClearBtn');
+    let searchTimeout  = null;
+    let selectedIndex  = -1;
+    let dropdownItems  = [];
+
+    function showDropdown(html) {
+      dropdown.innerHTML = html;
+      dropdown.style.display = 'block';
+    }
+    function hideDropdown() {
+      dropdown.style.display = 'none';
+      dropdown.innerHTML = '';
+      dropdownItems = [];
+      selectedIndex = -1;
+    }
+
+    function buildLocationIcon(type) {
+      const icons = {
+        city: '🏙️', town: '🏘️', village: '🏡',
+        state: '🗺️', suburb: '🏢', district: '📍',
+        country: '🌐', neighbourhood: '🏘️'
+      };
+      return icons[type] || '📍';
+    }
+
+    async function searchLocation(q) {
+      if (!q || q.length < 2) { hideDropdown(); return; }
+      showDropdown('<div class="dropdown-loading"><i class="fas fa-spinner fa-spin"></i> Searching...</div>');
+
+      try {
+        const res  = await fetch(`/geocode?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+
+        if (!Array.isArray(data) || data.length === 0) {
+          showDropdown('<div class="dropdown-empty">No locations found in India. Try a different search.</div>');
+          return;
+        }
+
+        dropdownItems = data;
+        const items = data.map((place, i) => {
+          const name    = place.display_name.split(',')[0];
+          const detail  = place.display_name.split(',').slice(1, 3).join(',').trim();
+          const icon    = buildLocationIcon(place.type || place.class);
+          return `
+            <div class="dropdown-item" data-idx="${i}" onclick="selectLocation(${i})">
+              <span class="di-icon">${icon}</span>
+              <div>
+                <div class="di-name">${name}</div>
+                <div class="di-detail">${detail}</div>
+              </div>
+            </div>`;
+        }).join('');
+
+        showDropdown(items);
+      } catch (err) {
+        showDropdown('<div class="dropdown-empty">Search unavailable. Check your connection.</div>');
+        console.error('Search error:', err);
+      }
+    }
+
+    function selectLocation(idx) {
+      const place = dropdownItems[idx];
+      if (!place) return;
+      const lat = parseFloat(place.lat);
+      const lon = parseFloat(place.lon);
+      const name = place.display_name.split(',')[0];
+
+      // Smooth fly-to with zoom
+      map.flyTo([lat, lon], 13, { animate: true, duration: 1.2 });
+
+      // Flash a temporary marker
+      const tempMarker = L.marker([lat, lon]).addTo(map);
+      tempMarker.bindPopup(`<strong>📍 ${name}</strong><br><small>${place.display_name.split(',').slice(1,3).join(',')}</small>`).openPopup();
+      setTimeout(() => map.removeLayer(tempMarker), 5000);
+
+      searchInput.value = name;
+      clearBtn.style.display = 'inline-block';
+      hideDropdown();
+    }
+
+    // Keyboard navigation
+    searchInput.addEventListener('keydown', (e) => {
+      const items = dropdown.querySelectorAll('.dropdown-item');
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        selectedIndex = Math.max(selectedIndex - 1, -1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (selectedIndex >= 0) selectLocation(selectedIndex);
+        else if (dropdownItems.length > 0) selectLocation(0);
+        return;
+      } else if (e.key === 'Escape') {
+        hideDropdown(); return;
+      }
+      items.forEach((el, i) => el.classList.toggle('focused', i === selectedIndex));
+    });
+
+    searchInput.addEventListener('input', () => {
+      const val = searchInput.value.trim();
+      clearBtn.style.display = val ? 'inline-block' : 'none';
+      clearTimeout(searchTimeout);
+      if (!val) { hideDropdown(); return; }
+      // Debounce 350ms
+      searchTimeout = setTimeout(() => searchLocation(val), 350);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      clearBtn.style.display = 'none';
+      hideDropdown();
+      searchInput.focus();
+    });
+
+    // Close dropdown on outside click
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.map-search-wrapper')) hideDropdown();
+    });
+
+    // ── Locate Me ────────────────────────────────────────────────────
+    document.getElementById('locateMeBtn').addEventListener('click', () => {
+      const btn = document.getElementById('locateMeBtn');
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Locating...';
+      btn.disabled = true;
+
+      navigator.geolocation.getCurrentPosition(async (pos) => {
+        const { latitude: lat, longitude: lon } = pos.coords;
+        map.flyTo([lat, lon], 14, { animate: true, duration: 1.5 });
+
+        // Reverse-geocode to get city name
+        try {
+          const r = await fetch(`/reverse-geocode?lat=${lat}&lon=${lon}`);
+          const d = await r.json();
+          const city = d.address?.city || d.address?.town || d.address?.village || 'Your Location';
+          const marker = L.circleMarker([lat, lon], {
+            radius: 10, fillColor: '#3b82f6', color: '#fff',
+            weight: 3, fillOpacity: 1
+          }).addTo(map);
+          marker.bindPopup(`<strong>📍 You are here</strong><br><small>${city}</small>`).openPopup();
+        } catch(e) {}
+
+        btn.innerHTML = '<i class="fas fa-crosshairs"></i> Locate Me';
+        btn.disabled = false;
+      }, () => {
+        alert('Location access denied. Please enable GPS.');
+        btn.innerHTML = '<i class="fas fa-crosshairs"></i> Locate Me';
+        btn.disabled = false;
+      }, { timeout: 10000 });
+    });
+
+    // ── Load reports from database ───────────────────────────────────
+    async function loadMapReports() {
+      try {
+        const res     = await fetch('/reports');
+        const reports = await res.json();
+
+        let unsolved = 0, inProgress = 0, solved = 0, escalated = 0;
+
+        reports.forEach(r => {
+          const lat = r.issueLatitude || r.latitude;
+          const lng = r.issueLongitude || r.longitude;
+          if (!lat || !lng || (lat === 0 && lng === 0)) return;
+
+          // Stats
+          if (r.status === 'unsolved')    unsolved++;
+          if (r.status === 'in-progress') inProgress++;
+          if (r.status === 'solved')      solved++;
+          if (r.escalated || r.votes >= 10) escalated++;
+
+          const color = statusColors[r.status] || '#94a3b8';
+          const icon  = categoryIcons[r.category] || '⚠️';
+          const isEsc = r.escalated || r.votes >= 10;
+
+          const marker = L.circleMarker([lat, lng], {
+            radius:      isEsc ? 14 : 9,
+            fillColor:   color,
+            color:       isEsc ? '#fbbf24' : '#ffffff',
+            weight:      isEsc ? 3 : 2,
+            opacity:     1,
+            fillOpacity: 0.88
+          }).addTo(map);
+
+          const locStr  = [r.locality, r.city, r.state].filter(Boolean).join(', ') || 'India';
+          const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'}) : '';
+
+          marker.bindPopup(`
+            <div style="font-family:'Inter',sans-serif; min-width:230px; padding:2px;">
+              <div style="font-size:1.6rem; margin-bottom:0.35rem;">${icon}</div>
+              <strong style="font-size:0.95rem; color:#111;">${r.title}</strong>
+              <div style="margin-top:0.3rem; font-size:0.78rem; color:#666;">${r.category?.replace(/_/g,' ')}</div>
+              <div style="margin-top:0.35rem; font-size:0.82rem;">
+                Status: <span style="color:${color}; font-weight:700;">${r.status}</span>
+                ${isEsc ? ' &nbsp;⚠️ <strong style="color:#dc2626;">Escalated</strong>' : ''}
+              </div>
+              <div style="margin-top:0.25rem; font-size:0.78rem; color:#888;">
+                📍 ${locStr} &nbsp;·&nbsp; 👍 ${r.votes || 0} votes
+              </div>
+              ${dateStr ? `<div style="font-size:0.72rem; color:#aaa; margin-top:2px;">${dateStr}</div>` : ''}
+              ${isEsc && r.escalatedToMunicipalCorp ? `<div style="margin-top:0.4rem; font-size:0.75rem; color:#dc2626; font-weight:600;">🏛️ ${r.escalatedToMunicipalCorp}</div>` : ''}
+              <a href="main.html?reportId=${r._id}" style="display:inline-block; margin-top:0.6rem; color:#22c55e; font-size:0.8rem; font-weight:700;">View Report →</a>
+            </div>
+          `);
+        });
+
+        // Update stats bar
+        document.getElementById('statUnsolved').textContent  = unsolved;
+        document.getElementById('statProgress').textContent  = inProgress;
+        document.getElementById('statSolved').textContent    = solved;
+        document.getElementById('statEscalated').textContent = escalated;
+        document.getElementById('statTotal').textContent     = reports.length;
+
+        // AI regional hotspot circles
+        try {
+          const sevRes  = await fetch('/analytics/severity?locality=India&state=India');
+          const sevData = await sevRes.json();
+          const preds   = sevData.regionalPredictions || [];
+
+          preds.forEach(reg => {
+            if (!reg.lat || !reg.lng) return;
+            const hotspotColor  = reg.isEscalated ? '#ef4444' : (reg.priorityScore > 60 ? '#f97316' : '#3b82f6');
+            L.circle([reg.lat, reg.lng], {
+              radius:      Math.max(25, Math.min(50, reg.priorityScore / 2)) * 80,
+              fillColor:   hotspotColor,
+              color:       hotspotColor,
+              weight:      2, opacity: 0.35, fillOpacity: 0.12
+            }).addTo(map).bindPopup(`
+              <div style="font-family:'Inter',sans-serif; min-width:210px;">
+                <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em; color:#888; margin-bottom:4px;">🗺️ AI Regional Hotspot</div>
+                <strong>${reg.dominantIcon} ${reg.region}</strong>
+                <div style="margin-top:0.3rem; font-size:0.82rem;">
+                  Dominant: <strong style="color:${hotspotColor};">${reg.dominantLabel}</strong>
+                </div>
+                <div style="font-size:0.75rem; color:#888; margin-top:3px;">
+                  ${reg.totalIncidents} reports · ${reg.totalVotes} votes · Priority ${reg.priorityScore}/100
+                </div>
+                ${reg.isEscalated ? `<div style="font-size:0.78rem; color:#dc2626; font-weight:600; margin-top:4px;">🏛️ ${reg.municipalOffice}</div>` : ''}
+              </div>
+            `);
+          });
+        } catch(e) { /* skip hotspot layer if unavailable */ }
+
+      } catch (err) {
+        console.error('Map load error:', err);
+      }
+    }
+
+    loadMapReports();
+  </script>
+</body>
+</html>

@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Sign In – EcoVoice</title>
+  <meta name="description" content="Sign in to your EcoVoice account to report environmental issues and track your community's progress."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--gradient-hero);
+      padding: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Background ambient */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(22,132,91,0.12) 0%, transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(120,185,130,0.08) 0%, transparent 50%);
+      pointer-events: none;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(22,132,91,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(22,132,91,0.03) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+    }
+
+    .auth-split {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      max-width: 900px;
+      width: 100%;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-lg), var(--shadow-glow);
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Left illustration panel */
+    .auth-promo {
+      background: linear-gradient(160deg, #0d2018 0%, #123c2f 50%, #0a2518 100%);
+      padding: 3rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-promo::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 30% 40%, rgba(22,132,91,0.2) 0%, transparent 50%),
+        radial-gradient(circle at 70% 80%, rgba(120,185,130,0.1) 0%, transparent 40%);
+    }
+
+    .auth-promo-inner { position: relative; z-index: 1; }
+
+    .auth-promo-brand {
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 800;
+      font-size: 1.75rem;
+      background: linear-gradient(135deg, #EDF5EF 0%, #78B982 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      letter-spacing: -0.04em;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .auth-promo-brand-leaf { -webkit-text-fill-color: initial; }
+
+    .auth-promo-quote {
+      font-size: 1rem;
+      line-height: 1.75;
+      color: rgba(237,245,239,0.75);
+      font-style: italic;
+      margin-bottom: 2rem;
+    }
+
+    .auth-promo-quote .accent { color: #78B982; font-style: normal; font-weight: 600; }
+
+    .auth-promo-features { display: flex; flex-direction: column; gap: 0.875rem; }
+
+    .promo-feature {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      font-size: 0.85rem;
+      color: rgba(237,245,239,0.7);
+    }
+
+    .promo-feature-icon {
+      width: 28px; height: 28px;
+      border-radius: 8px;
+      background: rgba(22,132,91,0.2);
+      border: 1px solid rgba(22,132,91,0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      color: #78B982;
+    }
+
+    .promo-feature-text { line-height: 1.5; }
+    .promo-feature-title { font-weight: 700; color: rgba(237,245,239,0.9); font-size: 0.82rem; margin-bottom: 0.1rem; }
+
+    .auth-promo-leaves {
+      display: flex;
+      gap: 0.4rem;
+      font-size: 1.2rem;
+      opacity: 0.3;
+      margin-top: 2rem;
+    }
+
+    /* Right form panel */
+    .auth-form-panel {
+      padding: 2.75rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: var(--bg-card);
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      margin-bottom: 2rem;
+      transition: color 0.2s;
+    }
+    .back-link:hover { color: #78B982; }
+
+    .auth-form-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-bottom: 0.3rem;
+    }
+
+    .auth-form-sub { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 2rem; }
+
+    .auth-input-group { position: relative; margin-bottom: 1.1rem; }
+
+    .auth-input-icon {
+      position: absolute;
+      left: 1rem;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      pointer-events: none;
+    }
+
+    .auth-input {
+      width: 100%;
+      padding: 0.8rem 1rem 0.8rem 2.75rem;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      font-family: 'Inter', sans-serif;
+      transition: var(--transition);
+    }
+
+    .auth-input:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(22,132,91,0.12);
+      outline: none;
+    }
+
+    .auth-input::placeholder { color: var(--text-muted); }
+
+    .auth-form-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+
+    .auth-submit-btn {
+      width: 100%;
+      padding: 0.9rem;
+      background: var(--gradient-primary);
+      color: white;
+      font-weight: 700;
+      font-size: 0.95rem;
+      font-family: 'Inter', sans-serif;
+      border: none;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      transition: var(--transition);
+      box-shadow: var(--shadow-green);
+      margin-top: 0.5rem;
+    }
+
+    .auth-submit-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(22,132,91,0.45);
+      filter: brightness(1.08);
+    }
+
+    .auth-submit-btn:disabled {
+      opacity: 0.7;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    #messageDiv {
+      padding: 0.75rem 1rem;
+      border-radius: 9px;
+      font-size: 0.85rem;
+      margin-top: 0.875rem;
+      display: none;
+      align-items: center;
+      gap: 0.5rem;
+      line-height: 1.5;
+    }
+    #messageDiv.success {
+      background: rgba(22,132,91,0.1);
+      color: #78B982;
+      border: 1px solid rgba(22,132,91,0.25);
+      display: flex;
+    }
+    #messageDiv.error {
+      background: rgba(239,68,68,0.1);
+      color: var(--red-400);
+      border: 1px solid rgba(239,68,68,0.25);
+      display: flex;
+    }
+
+    .auth-alt-link {
+      text-align: center;
+      font-size: 0.875rem;
+      color: var(--text-muted);
+      margin-top: 1.5rem;
+    }
+    .auth-alt-link a { color: #78B982; font-weight: 600; }
+
+    .lang-corner {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.25rem;
+    }
+
+    @media (max-width: 680px) {
+      .auth-split { grid-template-columns: 1fr; max-width: 440px; }
+      .auth-promo { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="lang-corner">
+    <select id="langSelect" class="lang-select" onchange="setLang(this.value)">
+      <option value="en">🌐 EN</option>
+      <option value="hi">🇮🇳 HI</option>
+      <option value="mr">🌿 MR</option>
+    </select>
+  </div>
+
+  <div class="auth-split">
+
+    <!-- Left Promo -->
+    <div class="auth-promo">
+      <div class="auth-promo-inner">
+        <div class="auth-promo-brand">
+          <span class="auth-promo-brand-leaf">🌿</span>
+          EcoVoice
+        </div>
+
+        <p class="auth-promo-quote">
+          "Let no <span class="accent">river</span> drown in waste, no <span class="accent">tree</span>
+          disappear in silence, and no cry of <span class="accent">nature</span> go unheard."
+        </p>
+
+        <div class="auth-promo-features">
+          <div class="promo-feature">
+            <div class="promo-feature-icon"><i class="fas fa-camera"></i></div>
+            <div class="promo-feature-text">
+              <div class="promo-feature-title">Photo-verified Reports</div>
+              GPS-tagged evidence that can't be dismissed
+            </div>
+          </div>
+          <div class="promo-feature">
+            <div class="promo-feature-icon"><i class="fas fa-arrow-up"></i></div>
+            <div class="promo-feature-text">
+              <div class="promo-feature-title">Community Voting</div>
+              10+ upvotes triggers automatic municipal escalation
+            </div>
+          </div>
+          <div class="promo-feature">
+            <div class="promo-feature-icon"><i class="fas fa-map-pin"></i></div>
+            <div class="promo-feature-text">
+              <div class="promo-feature-title">Real-time Updates</div>
+              Track resolution from report to verified cleanup
+            </div>
+          </div>
+        </div>
+
+        <div class="auth-promo-leaves">🌿 🌱 🍃 🌿 🌱</div>
+      </div>
+    </div>
+
+    <!-- Right Form -->
+    <div class="auth-form-panel">
+
+      <a href="index.html" class="back-link">
+        <i class="fas fa-arrow-left"></i> Back to Home
+      </a>
+
+      <div>
+        <div style="font-size:1.75rem; margin-bottom:0.5rem;">🔐</div>
+        <h1 class="auth-form-title" id="signinTitle">Welcome back</h1>
+        <p class="auth-form-sub" id="signinTagline">Sign in to your environmental dashboard</p>
+      </div>
+
+      <form id="signinForm">
+        <div style="margin-bottom:1rem;">
+          <label class="auth-form-label" id="labelEmail">Email Address</label>
+          <div class="auth-input-group">
+            <i class="fas fa-envelope auth-input-icon"></i>
+            <input type="email" name="email" required class="auth-input" placeholder="your@email.com" id="emailInput"/>
+          </div>
+        </div>
+
+        <div style="margin-bottom:0.5rem;">
+          <label class="auth-form-label" id="labelPassword">Password</label>
+          <div class="auth-input-group">
+            <i class="fas fa-lock auth-input-icon"></i>
+            <input type="password" name="password" required class="auth-input" placeholder="Your password" id="passwordInput"/>
+          </div>
+        </div>
+
+        <button type="submit" class="auth-submit-btn" id="signinBtn">
+          <i class="fas fa-sign-in-alt"></i>
+          <span id="signinBtnText">Sign In</span>
+        </button>
+
+        <div id="messageDiv"></div>
+      </form>
+
+      <!-- Quick 1-Click Demo Accounts for 3rd Person Evaluation -->
+      <div style="margin-top:1.25rem; padding-top:1.25rem; border-top:1px dashed var(--border-color);">
+        <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--text-muted); font-weight:700; margin-bottom:0.6rem; display:flex; align-items:center; gap:0.4rem;">
+          <span>⚡</span> Quick Demo Access (1-Click Test):
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+          <button type="button" class="btn btn-secondary btn-sm" onclick="quickFill('citizen@ecovoice.org', 'password123')" style="font-size:0.78rem; padding:6px 8px; justify-content:flex-start; text-align:left;">
+            👤 Citizen
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="quickFill('authority@ecovoice.org', 'password123')" style="font-size:0.78rem; padding:6px 8px; justify-content:flex-start; text-align:left; color:#c084fc; border-color:rgba(168,85,247,0.3);">
+            🏛️ Authority
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="quickFill('worker@ecovoice.org', 'password123')" style="font-size:0.78rem; padding:6px 8px; justify-content:flex-start; text-align:left; color:#f59e0b; border-color:rgba(245,158,11,0.3);">
+            🔧 Worker
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="quickFill('handler@ecorecycle.com', 'password123')" style="font-size:0.78rem; padding:6px 8px; justify-content:flex-start; text-align:left; color:#60a5fa; border-color:rgba(59,130,246,0.3);">
+            ♻️ E-Waste
+          </button>
+        </div>
+      </div>
+
+      <div class="auth-alt-link">
+        <span id="noAccountText">Don't have an account?</span>
+        <a href="signup.html" id="signupLink"> Create one free</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    document.getElementById('signinForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const msgDiv = document.getElementById('messageDiv');
+      const btn = document.getElementById('signinBtn');
+      const btnText = document.getElementById('signinBtnText');
+
+      const email = f.email.value.trim();
+      const password = f.password.value;
+
+      btn.disabled = true;
+      btnText.textContent = 'Signing in...';
+      btn.innerHTML = `<span class="spinner"></span> <span>Signing in...</span>`;
+
+      try {
+        const res = await fetch('/signin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+        const data = await res.json();
+
+        if (res.ok) {
+          localStorage.setItem('userEmail', data.email);
+          localStorage.setItem('userFullname', data.fullname || 'Anonymous');
+          localStorage.setItem('userRole', data.role || 'citizen');
+          localStorage.setItem('userOrganization', data.organization || '');
+          localStorage.setItem('loginTime', new Date().toISOString());
+          if (data.handlerType) localStorage.setItem('handlerType', data.handlerType);
+          if (data.serviceAreas) localStorage.setItem('serviceAreas', JSON.stringify(data.serviceAreas));
+
+          const userRole = data.role || 'citizen';
+          const targetUrl = userRole === 'worker' ? 'worker.html' :
+                            userRole === 'authority' ? 'authority.html' :
+                            userRole === 'ewaste_handler' ? 'ewaste.html' : 'main.html';
+
+          msgDiv.className = 'success';
+          msgDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}. Redirecting to dashboard...`;
+
+          setTimeout(() => window.location.href = targetUrl, 1000);
+        } else {
+          msgDiv.className = 'error';
+          msgDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${data.message}`;
+          btn.disabled = false;
+          btn.innerHTML = `<i class="fas fa-sign-in-alt"></i> <span id="signinBtnText">Sign In</span>`;
+        }
+      } catch (err) {
+        msgDiv.className = 'error';
+        msgDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> Connection error. Make sure the server is running.`;
+        btn.disabled = false;
+        btn.innerHTML = `<i class="fas fa-sign-in-alt"></i> <span id="signinBtnText">Sign In</span>`;
+      }
+    });
+
+    function quickFill(email, pwd) {
+      document.getElementById('emailInput').value = email;
+      document.getElementById('passwordInput').value = pwd;
+      const form = document.getElementById('signinForm');
+      if (form.requestSubmit) {
+        form.requestSubmit();
+      } else {
+        form.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
+      }
+    }
+
+    const T = {
+      en: { signinTitle: "Welcome back", signinTagline: "Sign in to your environmental dashboard", labelEmail: "Email Address", labelPassword: "Password", signinBtnText: "Sign In", noAccountText: "Don't have an account?" },
+      hi: { signinTitle: "वापस स्वागत है", signinTagline: "अपने पर्यावरण डैशबोर्ड में साइन इन करें", labelEmail: "ईमेल पता", labelPassword: "पासवर्ड", signinBtnText: "साइन इन करें", noAccountText: "खाता नहीं है?" },
+      mr: { signinTitle: "परत स्वागत आहे", signinTagline: "तुमच्या पर्यावरण डॅशबोर्डमध्ये साइन इन करा", labelEmail: "ईमेल पत्ता", labelPassword: "पासवर्ड", signinBtnText: "साइन इन करा", noAccountText: "खाते नाही?" }
+    };
+
+    function setLang(lang) {
+      const t = T[lang] || T.en;
+      Object.keys(t).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t[id];
+      });
+      localStorage.setItem('preferredLanguage', lang);
+    }
+
+    window.onload = () => {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('logout') === 'true') {
+        ['userEmail','userFullname','userRole','userOrganization','loginTime','handlerType','serviceAreas'].forEach(k => localStorage.removeItem(k));
+      }
+      const saved = localStorage.getItem('preferredLanguage') || 'en';
+      document.getElementById('langSelect').value = saved;
+      setLang(saved);
+      const theme = localStorage.getItem('ecoTheme');
+      if (theme === 'light') document.body.classList.add('light');
+      if (localStorage.getItem('userEmail')) {
+        const r = localStorage.getItem('userRole');
+        const target = r === 'worker' ? 'worker.html' : r === 'authority' ? 'authority.html' : r === 'ewaste_handler' ? 'ewaste.html' : 'main.html';
+        window.location.href = target;
+      }
+    };
+  </script>
+</body>
+</html>

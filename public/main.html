@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Feed – EcoVoice</title>
+  <meta name="description" content="Browse environmental reports from your community. Upvote urgent issues to escalate them to authorities."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .filter-bar {
+      display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.5rem;
+    }
+
+    .filter-chip {
+      padding: 0.4rem 0.875rem;
+      border-radius: 999px;
+      border: 1px solid var(--border-color);
+      background: var(--bg-surface);
+      color: var(--text-secondary);
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .filter-chip:hover, .filter-chip.active {
+      background: rgba(34,197,94,0.1);
+      border-color: var(--green-600);
+      color: var(--green-400);
+    }
+
+    .worker-banner {
+      background: linear-gradient(135deg, rgba(103,126,234,0.15), rgba(118,75,162,0.1));
+      border: 1px solid rgba(103,126,234,0.3);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      margin-bottom: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== HEADER ===== -->
+  <header class="eco-header">
+    <div class="header-brand">
+      <span class="brand-icon">🌿</span>
+      <span>EcoVoice</span>
+    </div>
+    <div class="header-location">
+      📍 <span id="locationText">Loading...</span>
+    </div>
+    <div class="header-right">
+      <select id="langSelect" class="lang-select" onchange="setLang(this.value)">
+        <option value="en">🌐 EN</option>
+        <option value="hi">🇮🇳 HI</option>
+        <option value="mr">🌿 MR</option>
+      </select>
+      <span id="userNameBadge" style="font-size:0.85rem; color:var(--text-secondary);"></span>
+    </div>
+  </header>
+
+  <!-- ===== SIDEBAR ===== -->
+  <aside class="eco-sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a href="main.html" class="sidebar-link active">
+      <span class="link-icon"><i class="fas fa-home"></i></span> <span id="navHome">Home</span>
+    </a>
+    <a href="#" id="searchTabLink" class="sidebar-link" onclick="toggleSearchBox(event)">
+      <span class="link-icon"><i class="fas fa-search"></i></span> <span id="navSearch">Search</span>
+    </a>
+    <div id="searchBox" class="search-box">
+      <input type="text" id="sidebarSearchInput" class="eco-input" placeholder="Search reports..." style="font-size:0.875rem;"/>
+      <button id="searchBtn" class="btn btn-primary btn-sm btn-full" style="margin-top:0.5rem;">
+        <i class="fas fa-search"></i> Search
+      </button>
+    </div>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">Create & Act</div>
+    <a href="create.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-plus-circle"></i></span> <span id="navCreate">Report Issue</span>
+    </a>
+    <a href="ewaste.html" class="sidebar-link ewaste-link">
+      <span class="link-icon">♻️</span> <span id="navEwaste">E-Waste Disposal</span>
+    </a>
+    <a href="community.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-comments"></i></span> <span>Community Chat</span>
+    </a>
+    <a href="fund-requests.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> <span>Remediation Funds</span>
+    </a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
+    <a href="profile.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-user"></i></span> <span id="navProfile">Profile</span>
+    </a>
+    <a href="activity.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-list-ul"></i></span> <span id="navActivity">My Activity</span>
+    </a>
+    <a href="map-view.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> <span id="navMap">Map View</span>
+    </a>
+    <a href="#" onclick="toggleDark(event)" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-circle-half-stroke"></i></span> <span id="navAppearance">Toggle Theme</span>
+    </a>
+
+    <div style="flex:1;"></div>
+    <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);">
+      <span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> <span id="navLogout">Log Out</span>
+    </a>
+  </aside>
+
+  <!-- ===== MAIN CONTENT ===== -->
+  <main class="eco-main">
+    <!-- Page Header -->
+    <div class="page-header" style="margin-bottom:1.5rem;">
+      <h1 class="page-title" id="feedTitle">🌍 Environmental Reports</h1>
+      <p class="page-subtitle" id="feedSubtitle">Reports from your community — upvote to escalate critical issues</p>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-bar" id="statsBar" style="display:none;">
+      <div class="stat-item">
+        <div class="stat-value" id="totalReports">—</div>
+        <div class="stat-label">Total Reports</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="escalatedCount">—</div>
+        <div class="stat-label">Escalated</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="resolvedCount">—</div>
+        <div class="stat-label">Resolved</div>
+      </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class="filter-bar">
+      <button class="filter-chip active" data-filter="all" onclick="filterReports('all', this)">All</button>
+      <button class="filter-chip" data-filter="escalated" onclick="filterReports('escalated', this)">⚠️ Escalated (&gt;10 Votes)</button>
+      <button class="filter-chip" data-filter="air_pollution" onclick="filterReports('air_pollution', this)">🌫️ Air</button>
+      <button class="filter-chip" data-filter="water_pollution" onclick="filterReports('water_pollution', this)">💧 Water</button>
+      <button class="filter-chip" data-filter="deforestation" onclick="filterReports('deforestation', this)">🌳 Deforestation</button>
+      <button class="filter-chip" data-filter="waste_dumping" onclick="filterReports('waste_dumping', this)">🗑️ Waste Dumping</button>
+      <button class="filter-chip" data-filter="noise_pollution" onclick="filterReports('noise_pollution', this)">🔊 Noise</button>
+      <button class="filter-chip" data-filter="soil_contamination" onclick="filterReports('soil_contamination', this)">🌍 Soil</button>
+      <button class="filter-chip" data-filter="wildlife_harm" onclick="filterReports('wildlife_harm', this)">🦅 Wildlife</button>
+    </div>
+
+    <!-- Posts Container -->
+    <div id="postsContainer"></div>
+  </main>
+
+  <script>
+    const _role = localStorage.getItem('userRole') || 'citizen';
+    const _name = localStorage.getItem('userFullname') || '';
+
+    // If logged in as Worker, Municipal Authority, or E-Waste Handler, direct to dedicated dashboard
+    if (_role === 'worker') {
+      window.location.replace('worker.html');
+    } else if (_role === 'authority') {
+      window.location.replace('authority.html');
+    } else if (_role === 'ewaste_handler') {
+      window.location.replace('ewaste.html');
+    }
+
+    if (_name && document.getElementById('userNameBadge')) {
+      document.getElementById('userNameBadge').textContent = `👋 ${_name}`;
+    }
+
+    // Filter button handler
+    function filterReports(filter, el) {
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      if (el) el.classList.add('active');
+      const source = window.allReports || [];
+      let filtered = source;
+      if (filter === 'escalated') {
+        filtered = source.filter(r => r.escalated || (r.votes || 0) > 10);
+      } else if (filter !== 'all') {
+        filtered = source.filter(r => r.category === filter);
+      }
+      if (typeof displayComplaints === 'function') displayComplaints(filtered);
+    }
+
+    function toggleSearchBox(e) {
+      e.preventDefault();
+      document.getElementById('searchBox').classList.toggle('visible');
+    }
+
+    function toggleDark(e) {
+      e.preventDefault();
+      document.body.classList.toggle('light');
+      localStorage.setItem('ecoTheme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    function logout(e) {
+      e.preventDefault();
+      if (!confirm('Are you sure you want to log out?')) return;
+      ['userEmail','userFullname','userRole','userOrganization','loginTime','handlerType','serviceAreas'].forEach(k => localStorage.removeItem(k));
+      window.location.href = 'index.html';
+    }
+
+    // Language strings
+    const T = {
+      en: { navHome:'Home', navSearch:'Search', navCreate:'Report Issue', navEwaste:'E-Waste', navProfile:'Profile', navActivity:'My Activity', navMap:'Map View', navAppearance:'Toggle Theme', navLogout:'Log Out', feedTitle:'🌍 Environmental Reports', feedSubtitle:'Reports from your community — upvote to escalate critical issues' },
+      hi: { navHome:'होम', navSearch:'खोजें', navCreate:'समस्या रिपोर्ट', navEwaste:'ई-वेस्ट', navProfile:'प्रोफ़ाइल', navActivity:'मेरी गतिविधि', navMap:'मानचित्र', navAppearance:'थीम बदलें', navLogout:'लॉग आउट', feedTitle:'🌍 पर्यावरण रिपोर्ट', feedSubtitle:'समुदाय की रिपोर्ट — गंभीर मुद्दों को उठाने के लिए वोट करें' },
+      mr: { navHome:'होम', navSearch:'शोधा', navCreate:'समस्या नोंदवा', navEwaste:'ई-कचरा', navProfile:'प्रोफाइल', navActivity:'माझी कृती', navMap:'नकाशा', navAppearance:'थीम बदला', navLogout:'लॉग आउट', feedTitle:'🌍 पर्यावरण तक्रारी', feedSubtitle:'समुदायाच्या तक्रारी — महत्त्वाच्या मुद्द्यांना मत द्या' }
+    };
+
+    function setLang(lang) {
+      const t = T[lang] || T.en;
+      Object.keys(t).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t[id];
+      });
+      localStorage.setItem('preferredLanguage', lang);
+    }
+
+    window.onload = () => {
+      if (!localStorage.getItem('userEmail')) { window.location.href = 'signin.html'; return; }
+      const saved = localStorage.getItem('preferredLanguage') || 'en';
+      const theme = localStorage.getItem('ecoTheme');
+      if (theme === 'light') document.body.classList.add('light');
+      document.getElementById('langSelect').value = saved;
+      setLang(saved);
+
+      // Geolocation for user city display
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(async (pos) => {
+          try {
+            const r = await fetch(`/reverse-geocode?lat=${pos.coords.latitude}&lon=${pos.coords.longitude}`);
+            const d = await r.json();
+            const city = d.address?.city || d.address?.town || d.address?.suburb || d.address?.county || 'Pune';
+            document.getElementById('locationText').textContent = city + ', India';
+          } catch {
+            document.getElementById('locationText').textContent = 'India';
+          }
+        }, () => {
+          document.getElementById('locationText').textContent = 'India';
+        });
+      }
+    };
+  </script>
+  <script src="js/complaints.js"></script>
+</body>
+</html>

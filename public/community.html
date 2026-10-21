@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Community Hub – EcoVoice</title>
+  <meta name="description" content="Connect with fellow eco-citizens and recycling partners. Discuss neighborhood cleanups, environmental actions, and e-waste pickups."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    /* Community Page Layout */
+    html, body {
+      height: 100%;
+      overflow: hidden;
+    }
+
+    .community-main {
+      margin-left: var(--sidebar-width);
+      width: calc(100% - var(--sidebar-width));
+      box-sizing: border-box;
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - var(--header-height));
+      max-height: calc(100vh - var(--header-height));
+      overflow: hidden;
+    }
+
+    .chat-container {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--border-radius-xl);
+      overflow: hidden;
+      box-shadow: var(--shadow-md);
+    }
+
+    .chat-head {
+      padding: 0.85rem 1.25rem;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    .chat-head-left { display: flex; align-items: center; gap: 0.75rem; }
+
+    .chat-icon-circle {
+      width: 38px; height: 38px;
+      border-radius: 10px;
+      background: rgba(22,132,91,0.15);
+      border: 1px solid rgba(22,132,91,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #78B982;
+      font-size: 0.95rem;
+    }
+
+    .chat-head-title { font-weight: 700; font-size: 0.92rem; font-family: 'Space Grotesk', sans-serif; }
+    .chat-head-sub { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
+
+    .chat-active-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      background: rgba(22,132,91,0.12);
+      border: 1px solid rgba(22,132,91,0.25);
+      padding: 0.25rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #78B982;
+    }
+
+    .chat-active-dot {
+      width: 7px; height: 7px;
+      background: #22c55e;
+      border-radius: 50%;
+      animation: pulse-green-sm 2s infinite;
+    }
+
+    @keyframes pulse-green-sm {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.5); }
+      50% { box-shadow: 0 0 0 5px rgba(34,197,94,0); }
+    }
+
+    .chat-messages {
+      flex: 1;
+      min-height: 0;
+      padding: 1.25rem;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      scroll-behavior: smooth;
+    }
+
+    .msg-bubble {
+      max-width: 72%;
+      padding: 0.75rem 1rem;
+      border-radius: 14px;
+      font-size: 0.875rem;
+      line-height: 1.5;
+      animation: msgAppear 0.3s ease;
+    }
+
+    @keyframes msgAppear {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .msg-other {
+      align-self: flex-start;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      color: var(--text-primary);
+      border-bottom-left-radius: 4px;
+    }
+
+    .msg-mine {
+      align-self: flex-end;
+      background: linear-gradient(135deg, #16845B, #0e6b49);
+      color: white;
+      border: 1px solid rgba(22,132,91,0.3);
+      border-bottom-right-radius: 4px;
+    }
+
+    .msg-meta {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-bottom: 0.3rem;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .msg-mine .msg-meta { color: rgba(255,255,255,0.7); justify-content: flex-end; }
+
+    .chat-input-bar {
+      padding: 1rem 1.25rem;
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border-color);
+      display: flex;
+      gap: 0.75rem;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .chat-input-field {
+      flex: 1;
+      padding: 0.75rem 1.1rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-color);
+      background: var(--bg-input);
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      transition: var(--transition);
+      font-family: 'Inter', sans-serif;
+    }
+
+    .chat-input-field:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(22,132,91,0.1);
+      outline: none;
+    }
+
+    .chat-send-btn {
+      width: 42px; height: 42px;
+      border-radius: 50%;
+      background: var(--gradient-primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      transition: var(--transition);
+      box-shadow: var(--shadow-green);
+      flex-shrink: 0;
+    }
+
+    .chat-send-btn:hover { transform: scale(1.1); filter: brightness(1.1); }
+    .chat-send-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+    /* Members panel */
+    .members-panel {
+      background: var(--bg-secondary);
+      border-left: 1px solid var(--border-color);
+      padding: 1.25rem;
+      overflow-y: auto;
+    }
+
+    .members-panel-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      margin-bottom: 1rem;
+    }
+
+    .member-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.5rem;
+      border-radius: 8px;
+      margin-bottom: 0.35rem;
+      transition: background 0.2s;
+    }
+
+    .member-item:hover { background: var(--bg-surface); }
+
+    .member-avatar {
+      width: 32px; height: 32px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 1.5px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.9rem;
+      flex-shrink: 0;
+    }
+
+    .member-name { font-size: 0.82rem; font-weight: 600; line-height: 1.2; }
+    .member-role { font-size: 0.7rem; color: var(--text-muted); }
+
+    .member-online {
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-left: auto;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 1024px) {
+      .community-layout { grid-template-columns: 1fr; }
+      .community-main { height: calc(100vh - var(--header-height) - 3rem); }
+      .members-panel { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header class="eco-header">
+    <div class="header-brand">
+      <span class="brand-icon">🌿</span>
+      <span>EcoVoice</span>
+    </div>
+    <div class="header-location">
+      📍 <span id="locationText">Loading...</span>
+    </div>
+    <div class="header-right">
+      <select id="langSelect" class="lang-select" onchange="setLang(this.value)">
+        <option value="en">🌐 EN</option>
+        <option value="hi">🇮🇳 HI</option>
+        <option value="mr">🌿 MR</option>
+      </select>
+      <span id="userNameBadge" style="font-size:0.82rem;color:var(--text-secondary);"></span>
+    </div>
+  </header>
+
+  <div style="display:flex;">
+
+    <!-- SIDEBAR -->
+    <aside class="eco-sidebar">
+      <div class="sidebar-section-label">Navigation</div>
+      <a href="main.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-home"></i></span> <span>Home</span></a>
+
+      <div class="sidebar-section-label" style="margin-top:0.5rem;">Create & Act</div>
+      <a href="create.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-plus-circle"></i></span> <span>Report Issue</span></a>
+      <a href="ewaste.html" class="sidebar-link ewaste-link"><span class="link-icon">♻️</span> <span>E-Waste Disposal</span></a>
+      <a href="community.html" class="sidebar-link active"><span class="link-icon"><i class="fas fa-comments"></i></span> <span>Community Chat</span></a>
+      <a href="fund-requests.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> <span>Remediation Funds</span></a>
+
+      <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
+      <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> <span>Profile</span></a>
+      <a href="activity.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-list-ul"></i></span> <span>My Activity</span></a>
+      <a href="map-view.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> <span>Map View</span></a>
+      <a href="#" onclick="toggleDark(event)" class="sidebar-link"><span class="link-icon"><i class="fas fa-circle-half-stroke"></i></span> <span>Toggle Theme</span></a>
+      <div style="flex:1;"></div>
+      <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);"><span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> <span>Log Out</span></a>
+    </aside>
+
+    <!-- MAIN CHAT AREA -->
+    <main class="community-main" style="flex:1; min-width:0;">
+      <div style="display:flex; gap:1.5rem; height:100%;">
+
+        <!-- Chat Window -->
+        <div class="chat-container" style="flex:1; min-width:0;">
+          <div class="chat-head">
+            <div class="chat-head-left">
+              <div class="chat-icon-circle">
+                <i class="fas fa-leaf"></i>
+              </div>
+              <div>
+                <div class="chat-head-title">🌍 Eco Action Community Channel</div>
+                <div class="chat-head-sub">Connect with residents, volunteers & certified recyclers in your zone</div>
+              </div>
+            </div>
+            <div class="chat-active-badge">
+              <div class="chat-active-dot"></div>
+              Live Channel
+            </div>
+          </div>
+
+          <div class="chat-messages" id="chatMessages">
+            <div style="text-align:center; padding:2rem; color:var(--text-muted); font-size:0.875rem;">
+              <i class="fas fa-spinner fa-spin" style="margin-bottom:0.5rem; font-size:1.2rem;"></i>
+              <p>Loading community messages...</p>
+            </div>
+          </div>
+
+          <div class="chat-input-bar">
+            <input type="text" id="chatInput" class="chat-input-field"
+              placeholder="Share an eco tip, report update, or ask recyclers a question..." />
+            <button id="sendBtn" class="chat-send-btn">
+              <i class="fas fa-paper-plane"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Members Panel -->
+        <div class="members-panel" style="width:220px; flex-shrink:0; border-radius:var(--border-radius-xl); border:1px solid var(--border-color); height:100%; overflow-y:auto;">
+          <div class="members-panel-title">🟢 Active Members</div>
+          <div id="membersList">
+            <div class="member-item">
+              <div class="member-avatar">👩</div>
+              <div>
+                <div class="member-name">Priya Nair</div>
+                <div class="member-role">Environmental Worker</div>
+              </div>
+              <div class="member-online"></div>
+            </div>
+            <div class="member-item">
+              <div class="member-avatar">👨</div>
+              <div>
+                <div class="member-name">Aarav Sharma</div>
+                <div class="member-role">Eco Citizen</div>
+              </div>
+              <div class="member-online"></div>
+            </div>
+            <div class="member-item">
+              <div class="member-avatar">🏭</div>
+              <div>
+                <div class="member-name">EcoRecycle Tech</div>
+                <div class="member-role">E-Waste Partner</div>
+              </div>
+              <div class="member-online"></div>
+            </div>
+            <div class="member-item">
+              <div class="member-avatar">♻️</div>
+              <div>
+                <div class="member-name">GreenBytes Network</div>
+                <div class="member-role">E-Waste Partner</div>
+              </div>
+              <div class="member-online"></div>
+            </div>
+          </div>
+
+          <div style="margin-top:1.5rem;">
+            <div class="members-panel-title">📢 Channel Guidelines</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.65;">
+              ✅ Share local environmental updates<br>
+              ✅ Ask recycling questions<br>
+              ✅ Coordinate cleanup drives<br>
+              ❌ No spam or off-topic content
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+  </div>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const chatInput = document.getElementById("chatInput");
+      const sendBtn = document.getElementById("sendBtn");
+      const chatMessages = document.getElementById("chatMessages");
+      const userEmail = localStorage.getItem("userEmail") || "citizen@ecovoice.org";
+      const userName = localStorage.getItem("userFullname") || localStorage.getItem("userName") || "Eco Citizen";
+      const userRole = localStorage.getItem("userRole") || "citizen";
+
+      const badgeForRole = {
+        worker: "Squad Lead",
+        ewaste_handler: "E-Waste Partner",
+        citizen: "Eco Citizen"
+      };
+
+      const badgeClassForRole = {
+        worker: "badge-warning",
+        ewaste_handler: "badge-blue",
+        citizen: "badge-green"
+      };
+
+      // Show user name
+      const nameEl = document.getElementById('userNameBadge');
+      if (nameEl && userName) nameEl.textContent = `👋 ${userName}`;
+
+      async function loadCommunityMessages() {
+        try {
+          const res = await fetch('/community/messages');
+          if (!res.ok) throw new Error('Fetch failed');
+          const messages = await res.json();
+          renderMessages(messages);
+        } catch (err) {
+          chatMessages.innerHTML = `
+            <div style="text-align:center;padding:3rem 2rem;color:var(--text-muted);">
+              <div style="font-size:2.5rem;margin-bottom:1rem;opacity:0.5;">💬</div>
+              <p style="font-size:0.95rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.4rem;">Welcome to the Eco Action Channel!</p>
+              <p style="font-size:0.85rem;">Be the first to start the conversation about environmental issues in your area.</p>
+            </div>
+          `;
+        }
+      }
+
+      function escapeHtml(str) {
+        const p = document.createElement("p");
+        p.textContent = str || "";
+        return p.innerHTML;
+      }
+
+      function renderMessages(messages) {
+        if (!messages || messages.length === 0) {
+          chatMessages.innerHTML = `
+            <div style="text-align:center;padding:3rem 2rem;color:var(--text-muted);">
+              <div style="font-size:2.5rem;margin-bottom:1rem;opacity:0.5;">💬</div>
+              <p style="font-size:0.95rem;font-weight:600;color:var(--text-secondary);margin-bottom:0.4rem;">Start the conversation!</p>
+              <p style="font-size:0.85rem;">Share an environmental update, ask questions, or coordinate a cleanup drive.</p>
+            </div>
+          `;
+          return;
+        }
+
+        chatMessages.innerHTML = messages.map(m => {
+          const isMine = (m.authorEmail || '').toLowerCase() === userEmail.toLowerCase();
+          const timeStr = new Date(m.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          const badgeText = m.badge || badgeForRole[m.role] || 'Member';
+          const badgeClass = badgeClassForRole[m.role] || 'badge-green';
+
+          return `
+            <div class="msg-bubble ${isMine ? 'msg-mine' : 'msg-other'}">
+              <div class="msg-meta">
+                <strong>${escapeHtml(m.authorName || 'Citizen')}</strong>
+                <span class="badge ${badgeClass}" style="font-size:0.65rem;">${badgeText}</span>
+                <span>· ${timeStr}</span>
+              </div>
+              <div>${escapeHtml(m.text)}</div>
+            </div>
+          `;
+        }).join('');
+
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+
+      async function sendMsg() {
+        const text = chatInput.value.trim();
+        if (!text) return;
+
+        sendBtn.disabled = true;
+        sendBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+
+        try {
+          const res = await fetch('/community/messages', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              authorEmail: userEmail,
+              authorName: userName,
+              role: userRole,
+              badge: badgeForRole[userRole] || 'Eco Citizen',
+              text
+            })
+          });
+
+          const data = await res.json();
+          if (res.ok && data.messageItem) {
+            chatInput.value = "";
+            loadCommunityMessages();
+          } else {
+            alert(data.message || 'Failed to post message');
+          }
+        } catch (err) {
+          alert('Could not send message. Please ensure the server is running.');
+        } finally {
+          sendBtn.disabled = false;
+          sendBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        }
+      }
+
+      sendBtn.addEventListener("click", sendMsg);
+      chatInput.addEventListener("keypress", (e) => { if (e.key === "Enter") sendMsg(); });
+
+      loadCommunityMessages();
+      setInterval(loadCommunityMessages, 15000);
+
+      // Auth persona fallback
+      if (!localStorage.getItem('userEmail')) {
+        localStorage.setItem('userEmail', 'citizen@ecovoice.org');
+        localStorage.setItem('userFullname', 'Eco Citizen');
+        localStorage.setItem('userRole', 'citizen');
+      }
+
+      // Theme & logout
+      window.toggleDark = (e) => {
+        e.preventDefault();
+        document.body.classList.toggle('light');
+        localStorage.setItem('ecoTheme', document.body.classList.contains('light') ? 'light' : 'dark');
+      };
+
+      window.logout = (e) => {
+        e.preventDefault();
+        if (!confirm('Are you sure you want to log out?')) return;
+        ['userEmail','userFullname','userRole','userOrganization','loginTime','handlerType','serviceAreas'].forEach(k => localStorage.removeItem(k));
+        window.location.href = 'index.html';
+      };
+
+      const theme = localStorage.getItem('ecoTheme');
+      if (theme === 'light') document.body.classList.add('light');
+    });
+
+    function setLang(lang) {
+      localStorage.setItem('preferredLanguage', lang);
+    }
+  </script>
+</body>
+</html>

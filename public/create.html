@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Create Report – EcoVoice</title>
+  <meta name="description" content="Report an environmental issue in your area with EcoVoice. Upload photos, mark location, and let your community upvote."/>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <style>
+    .preview-box {
+      border: 2px dashed var(--border-color);
+      border-radius: 12px;
+      min-height: 160px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-top: 0.5rem;
+      overflow: hidden;
+      transition: var(--transition);
+      cursor: pointer;
+      position: relative;
+    }
+    .preview-box:hover { border-color: var(--green-600); }
+    .preview-box img { width:100%; height:220px; object-fit:cover; border-radius:10px; }
+    .preview-placeholder { color:var(--text-muted); text-align:center; font-size:0.875rem; padding:2rem; }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 1.25rem;
+    }
+
+    .cat-option {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.75rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .cat-option:hover { border-color: var(--green-600); }
+    .cat-option.selected { border-color: var(--green-500); background: rgba(34,197,94,0.08); }
+    .cat-icon { font-size: 1.75rem; margin-bottom: 0.3rem; }
+    .cat-label { font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
+
+    .location-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      padding: 1rem;
+      margin-bottom: 1.25rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header class="eco-header">
+    <div class="header-brand"><span class="brand-icon">🌿</span> EcoVoice</div>
+    <div></div>
+    <div class="header-right">
+      <select id="langSelect" class="lang-select" onchange="setLang(this.value)">
+        <option value="en">🌐 EN</option>
+        <option value="hi">🇮🇳 HI</option>
+        <option value="mr">🌿 MR</option>
+      </select>
+    </div>
+  </header>
+
+  <aside class="eco-sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a href="main.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-home"></i></span> <span id="navHome">Home</span></a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">Create & Act</div>
+    <a href="create.html" class="sidebar-link active"><span class="link-icon"><i class="fas fa-plus-circle"></i></span> <span id="navCreate">Report Issue</span></a>
+    <a href="ewaste.html" class="sidebar-link ewaste-link"><span class="link-icon">♻️</span> <span id="navEwaste">E-Waste Disposal</span></a>
+    <a href="community.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-comments"></i></span> <span>Community Chat</span></a>
+    <a href="fund-requests.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> <span>Remediation Funds</span></a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
+    <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> <span id="navProfile">Profile</span></a>
+    <a href="activity.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-list-ul"></i></span> <span>My Activity</span></a>
+    <a href="map-view.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> <span id="navMap">Map View</span></a>
+    <div style="flex:1;"></div>
+    <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);"><span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> <span id="navLogout">Log Out</span></a>
+  </aside>
+
+  <main class="eco-main">
+    <div class="page-header">
+      <h1 class="page-title" id="pageTitle">📸 Report Environmental Issue</h1>
+      <p class="page-subtitle" id="pageSubtitle">Document and report environmental problems in your area</p>
+    </div>
+
+    <div style="max-width:700px;">
+      <!-- Mode Toggle: Single Report vs Bulk CSV Upload -->
+      <div style="display:flex; gap:0.5rem; margin-bottom:1.5rem; background:var(--bg-surface); padding:4px; border-radius:12px; border:1px solid var(--border-color);">
+        <button type="button" class="btn btn-sm" id="tabModeSingle" onclick="switchCreateMode('single')" style="flex:1; border-radius:8px; font-weight:700;">
+          📝 Single Report Form
+        </button>
+        <button type="button" class="btn btn-sm btn-secondary" id="tabModeBulk" onclick="switchCreateMode('bulk')" style="flex:1; border-radius:8px; font-weight:700;">
+          📁 Bulk CSV Upload (Audits &amp; Surveys)
+        </button>
+      </div>
+
+      <!-- Bulk CSV Upload Container -->
+      <div id="bulkCsvContainer" style="display:none; background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--border-radius-lg); padding:2rem; margin-bottom:1.5rem; box-shadow:var(--shadow-md);">
+        <div style="text-align:center; margin-bottom:1.5rem;">
+          <div style="width:54px; height:54px; margin:0 auto 0.75rem; border-radius:50%; background:rgba(22,132,91,0.15); color:var(--emerald); display:flex; align-items:center; justify-content:center; font-size:1.6rem;">
+            <i class="fas fa-file-csv"></i>
+          </div>
+          <h2 style="font-size:1.3rem; margin:0 0 0.4rem;">Bulk Upload Environmental Issues</h2>
+          <p style="font-size:0.875rem; color:var(--text-muted); margin:0;">
+            Upload field surveys, NGO audits, or batch neighborhood complaints using a CSV spreadsheet.
+          </p>
+        </div>
+
+        <div style="border:2px dashed var(--border-color); border-radius:12px; padding:2rem 1.5rem; text-align:center; background:var(--bg-surface); margin-bottom:1.25rem;">
+          <i class="fas fa-cloud-upload-alt" style="font-size:2.5rem; color:var(--text-muted); margin-bottom:0.75rem; display:block;"></i>
+          <input type="file" id="citizenCsvFile" accept=".csv" style="display:none;" onchange="onCitizenCsvChosen(this)"/>
+          <button type="button" class="btn btn-primary" onclick="document.getElementById('citizenCsvFile').click()">
+            <i class="fas fa-folder-open"></i> Select .CSV File
+          </button>
+          <div id="citizenCsvFileName" style="margin-top:0.6rem; font-size:0.85rem; color:var(--text-secondary);">No file chosen yet</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem;">
+          <a href="/api/templates/reports-sample.csv" class="btn btn-secondary btn-sm" download>
+            <i class="fas fa-download"></i> Download Sample CSV Template
+          </a>
+          <button type="button" class="btn btn-primary" id="btnCitizenCsvUpload" onclick="uploadCitizenCsv()">
+            <i class="fas fa-upload"></i> Upload &amp; Ingest Reports
+          </button>
+        </div>
+
+        <div id="citizenCsvStatus" style="margin-top:1rem; font-size:0.875rem; display:none; padding:12px 16px; border-radius:8px;"></div>
+      </div>
+
+      <form id="reportForm">
+        <!-- Category Selection -->
+        <div class="form-group">
+          <label class="form-label" id="labelCategory">Issue Category</label>
+          <div class="cat-grid" id="catGrid">
+            <div class="cat-option selected" onclick="selectCat('air_pollution', this)" data-cat="air_pollution">
+              <div class="cat-icon">🌫️</div><div class="cat-label">Air Pollution</div>
+            </div>
+            <div class="cat-option" onclick="selectCat('water_pollution', this)" data-cat="water_pollution">
+              <div class="cat-icon">💧</div><div class="cat-label">Water Pollution</div>
+            </div>
+            <div class="cat-option" onclick="selectCat('deforestation', this)" data-cat="deforestation">
+              <div class="cat-icon">🌳</div><div class="cat-label">Deforestation</div>
+            </div>
+            <div class="cat-option" onclick="selectCat('waste_dumping', this)" data-cat="waste_dumping">
+              <div class="cat-icon">🗑️</div><div class="cat-label">Waste Dumping</div>
+            </div>
+            <div class="cat-option" onclick="selectCat('noise_pollution', this)" data-cat="noise_pollution">
+              <div class="cat-icon">🔊</div><div class="cat-label">Noise Pollution</div>
+            </div>
+            <div class="cat-option" onclick="selectCat('soil_contamination', this)" data-cat="soil_contamination">
+              <div class="cat-icon">🌍</div><div class="cat-label">Soil Contamination</div>
+            </div>
+            <div class="cat-option" onclick="selectCat('wildlife_harm', this)" data-cat="wildlife_harm">
+              <div class="cat-icon">🦅</div><div class="cat-label">Wildlife Harm</div>
+            </div>
+            <div class="cat-option" onclick="selectCat('other', this)" data-cat="other">
+              <div class="cat-icon">⚠️</div><div class="cat-label">Other</div>
+            </div>
+          </div>
+          <input type="hidden" id="selectedCategory" value="air_pollution"/>
+        </div>
+
+        <!-- Title -->
+        <div class="form-group">
+          <label class="form-label" id="labelTitle">Report Title</label>
+          <input type="text" id="title" required class="eco-input" placeholder="Brief title of the environmental issue" id="inputTitle"/>
+        </div>
+
+        <!-- Description -->
+        <div class="form-group">
+          <label class="form-label" id="labelDesc">Description</label>
+          <textarea id="description" required rows="4" class="eco-input" placeholder="Describe the environmental issue in detail — what, where, how severe..."></textarea>
+        </div>
+
+        <!-- Image Upload -->
+        <div class="form-group">
+          <label class="form-label" id="labelImage">Upload Photo Evidence</label>
+          <input type="file" id="image" accept="image/*" required style="display:none;"/>
+          <div class="preview-box" onclick="document.getElementById('image').click()" id="previewBox">
+            <div class="preview-placeholder" id="previewPlaceholder">
+              <i class="fas fa-camera" style="font-size:2rem; margin-bottom:0.5rem; opacity:0.5;"></i>
+              <p>Click to upload photo</p>
+              <p style="font-size:0.75rem; margin-top:0.25rem;">Supports JPG, PNG, HEIC</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Location -->
+        <div class="location-card">
+          <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.75rem;">
+            <i class="fas fa-map-marker-alt" style="color:var(--green-400);"></i>
+            <strong style="font-size:0.9rem;" id="labelLocation">Issue Location</strong>
+            <span style="font-size:0.75rem; color:var(--text-muted);">(Optional — we'll use your current location)</span>
+          </div>
+          <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.75rem;" id="locationHint">
+            If the issue is at a different location than where you are, provide coordinates or pick on map:
+          </p>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+            <div>
+              <label style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:4px;">Locality / Neighborhood</label>
+              <input type="text" id="locality" class="eco-input" placeholder="e.g., Kothrud, Bandra, Cyber Hub"/>
+            </div>
+            <div>
+              <label style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:4px;">City / Town</label>
+              <input type="text" id="city" class="eco-input" placeholder="e.g., Pune, Mumbai, Delhi"/>
+            </div>
+          </div>
+          <div style="margin-bottom:0.75rem;">
+            <label style="font-size:0.78rem; color:var(--text-muted); display:block; margin-bottom:4px;">State</label>
+            <input type="text" id="state" class="eco-input" placeholder="e.g., Maharashtra, Karnataka, Delhi" value="Maharashtra"/>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+            <input type="number" id="issueLatitude" step="any" class="eco-input" placeholder="Latitude (e.g., 18.5204)"/>
+            <input type="number" id="issueLongitude" step="any" class="eco-input" placeholder="Longitude (e.g., 73.8567)"/>
+          </div>
+          <button type="button" onclick="openMapPicker()" class="btn btn-secondary btn-sm">
+            <i class="fas fa-map"></i> Pick Location on Map
+          </button>
+          <div id="detectedLocation" style="margin-top:0.5rem; font-size:0.78rem; color:var(--text-muted);"></div>
+        </div>
+
+        <!-- Submit -->
+        <button type="submit" class="btn btn-primary btn-full btn-lg" id="submitBtn">
+          <i class="fas fa-paper-plane"></i> <span id="submitBtnText">Submit Report</span>
+        </button>
+
+        <!-- Message -->
+        <div id="reportMessage" style="margin-top:0.75rem;"></div>
+      </form>
+    </div>
+  </main>
+
+  <script>
+    // Auth check
+    const userEmail = localStorage.getItem('userEmail');
+    if (!userEmail) { alert('Please sign in first!'); window.location.href = 'signin.html'; }
+
+    let selectedCategory = 'air_pollution';
+    let userLat = 18.5204, userLng = 73.8567;
+
+    function selectCat(cat, el) {
+      selectedCategory = cat;
+      document.getElementById('selectedCategory').value = cat;
+      document.querySelectorAll('.cat-option').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    // Image preview
+    document.getElementById('image').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      const box = document.getElementById('previewBox');
+      if (file) {
+        const url = URL.createObjectURL(file);
+        box.innerHTML = `<img src="${url}" alt="Preview" style="width:100%;height:220px;object-fit:cover;border-radius:10px;"/>`;
+      } else {
+        box.innerHTML = document.getElementById('previewPlaceholder').outerHTML;
+      }
+    });
+
+    // Geolocation with reverse geocoding
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      userLat = pos.coords.latitude;
+      userLng = pos.coords.longitude;
+      document.getElementById('detectedLocation').textContent = `✅ Your location detected: ${userLat.toFixed(4)}, ${userLng.toFixed(4)}`;
+      try {
+        const r = await fetch(`/reverse-geocode?lat=${userLat}&lon=${userLng}`);
+        const d = await r.json();
+        const comp = d.address || d.components;
+        if (comp) {
+          if (!document.getElementById('city').value) document.getElementById('city').value = comp.city || comp.town || comp.suburb || comp.county || 'Pune';
+          if (!document.getElementById('locality').value) document.getElementById('locality').value = comp.suburb || comp.neighbourhood || comp.road || comp.city || 'Central Area';
+          if (!document.getElementById('state').value) document.getElementById('state').value = comp.state || 'Maharashtra';
+        }
+      } catch (err) {}
+    }, () => {
+      document.getElementById('detectedLocation').textContent = '⚠️ Location not available. Using Pune as default.';
+      if (!document.getElementById('city').value) document.getElementById('city').value = 'Pune';
+      if (!document.getElementById('locality').value) document.getElementById('locality').value = 'Central Area';
+    });
+
+    // Map picker with live address search
+    function openMapPicker() {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.innerHTML = `
+        <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:20px; padding:1.5rem; width:92%; max-width:850px; height:85vh; display:flex; flex-direction:column; box-shadow:var(--shadow-lg);">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
+            <h3 style="margin:0; font-size:1.2rem; display:flex; align-items:center; gap:8px;">
+              <span>📍</span> Select Environmental Issue Coordinates
+            </h3>
+            <button onclick="this.closest('.modal-overlay').remove()" class="btn btn-danger btn-sm">✕ Close</button>
+          </div>
+
+          <!-- Map Search Bar -->
+          <div style="display:flex; gap:8px; margin-bottom:0.75rem;">
+            <div style="position:relative; flex:1;">
+              <input type="text" id="mapSearchInput" class="eco-input"
+                     placeholder="Search city, area, or landmark in India (e.g. Bandra, FC Road Pune, Connaught Place)..."
+                     style="padding-left:36px; font-size:0.875rem;" />
+              <i class="fas fa-search" style="position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--text-muted);"></i>
+            </div>
+            <button id="mapSearchBtn" type="button" class="btn btn-primary" style="white-space:nowrap; padding:0 16px;">
+              <i class="fas fa-location-arrow"></i> Find on Map
+            </button>
+          </div>
+
+          <!-- Coordinate display badge -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; font-size:0.82rem; color:var(--text-muted); background:var(--bg-surface); padding:6px 12px; border-radius:8px;">
+            <span>Selected Coordinates: <strong id="selectedCoordsText" style="color:var(--green-400);">${userLat.toFixed(5)}, ${userLng.toFixed(5)}</strong></span>
+            <span style="font-size:0.75rem;">💡 Click or drag marker anywhere</span>
+          </div>
+
+          <div id="mapPicker" style="flex:1; border-radius:12px; overflow:hidden; border:1px solid var(--border-color);"></div>
+
+          <div style="margin-top:0.75rem; display:flex; justify-content:space-between; align-items:center;">
+            <div id="geocodedLocationPreview" style="font-size:0.82rem; color:var(--text-secondary); max-width:60%;"></div>
+            <button id="confirmLocationBtn" type="button" class="btn btn-primary btn-lg">
+              <i class="fas fa-check"></i> Confirm Coordinates
+            </button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+
+      if (!window.L) {
+        const css = document.createElement('link');
+        css.rel = 'stylesheet'; css.href = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+        document.head.appendChild(css);
+        const js = document.createElement('script');
+        js.src = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+        js.onload = () => initMap(overlay);
+        document.head.appendChild(js);
+      } else {
+        initMap(overlay);
+      }
+    }
+
+    function initMap(overlay) {
+      let selLat = parseFloat(document.getElementById('issueLatitude').value) || userLat || 18.5204;
+      let selLng = parseFloat(document.getElementById('issueLongitude').value) || userLng || 73.8567;
+
+      const map = L.map('mapPicker').setView([selLat, selLng], 14);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(map);
+
+      const marker = L.marker([selLat, selLng], { draggable: true }).addTo(map);
+      marker.bindPopup(`📍 <strong>Issue Location</strong><br>${selLat.toFixed(4)}, ${selLng.toFixed(4)}`).openPopup();
+
+      function updateCoords(lat, lng, addressInfo) {
+        selLat = lat;
+        selLng = lng;
+        marker.setLatLng([lat, lng]);
+        marker.setPopupContent(`📍 <strong>Issue Location</strong><br>${lat.toFixed(5)}, ${lng.toFixed(5)}`).openPopup();
+        const coordEl = document.getElementById('selectedCoordsText');
+        if (coordEl) coordEl.textContent = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+        if (addressInfo) {
+          const preview = document.getElementById('geocodedLocationPreview');
+          if (preview) preview.textContent = `📍 ${addressInfo}`;
+        }
+      }
+
+      // Drag event
+      marker.on('dragend', async (e) => {
+        const p = marker.getLatLng();
+        updateCoords(p.lat, p.lng);
+        // Reverse geocode
+        try {
+          const res = await fetch(`/reverse-geocode?lat=${p.lat}&lon=${p.lng}`);
+          const data = await res.json();
+          if (data && data.address) {
+            const locName = data.address.suburb || data.address.neighbourhood || data.address.residential || data.address.road || '';
+            const cityName = data.address.city || data.address.town || data.address.county || 'Pune';
+            const stateName = data.address.state || 'Maharashtra';
+            updateCoords(p.lat, p.lng, `${locName ? locName + ', ' : ''}${cityName}, ${stateName}`);
+            if (locName) document.getElementById('locality').value = locName;
+            if (cityName) document.getElementById('city').value = cityName;
+            if (stateName) document.getElementById('state').value = stateName;
+          }
+        } catch (err) {}
+      });
+
+      // Click on map to place marker
+      map.on('click', async (e) => {
+        updateCoords(e.latlng.lat, e.latlng.lng);
+        try {
+          const res = await fetch(`/reverse-geocode?lat=${e.latlng.lat}&lon=${e.latlng.lng}`);
+          const data = await res.json();
+          if (data && data.address) {
+            const locName = data.address.suburb || data.address.neighbourhood || data.address.residential || data.address.road || '';
+            const cityName = data.address.city || data.address.town || data.address.county || 'Pune';
+            const stateName = data.address.state || 'Maharashtra';
+            updateCoords(e.latlng.lat, e.latlng.lng, `${locName ? locName + ', ' : ''}${cityName}, ${stateName}`);
+            if (locName) document.getElementById('locality').value = locName;
+            if (cityName) document.getElementById('city').value = cityName;
+            if (stateName) document.getElementById('state').value = stateName;
+          }
+        } catch (err) {}
+      });
+
+      // Map Search Handler
+      async function executeMapSearch() {
+        const input = document.getElementById('mapSearchInput');
+        const query = (input ? input.value : '').trim();
+        if (!query) return;
+
+        const searchBtn = document.getElementById('mapSearchBtn');
+        if (searchBtn) { searchBtn.disabled = true; searchBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Searching...'; }
+
+        try {
+          // Use server-side geocode proxy (avoids Nominatim CORS / user-agent blocks)
+          const res = await fetch(`/geocode?q=${encodeURIComponent(query)}`);
+          const results = await res.json();
+
+          if (results && results.length > 0) {
+            const topResult = results[0];
+            const newLat = parseFloat(topResult.lat);
+            const newLng = parseFloat(topResult.lon);
+
+            // Smooth fly-to animation
+            map.flyTo([newLat, newLng], 15, { animate: true, duration: 1.0 });
+            updateCoords(newLat, newLng, topResult.display_name.split(',').slice(0, 3).join(', '));
+
+            // Populate form fields
+            const parts = topResult.display_name.split(',').map(s => s.trim());
+            if (parts.length > 0 && !document.getElementById('locality').value) {
+              document.getElementById('locality').value = parts[0];
+            }
+            if (parts.length > 1 && !document.getElementById('city').value) {
+              document.getElementById('city').value = parts[1];
+            }
+          } else {
+            alert('Location not found in India. Try a different area or city name.');
+          }
+        } catch (err) {
+          console.error("Geocoding search failed:", err);
+          alert('Map search is unavailable. Click directly on the map to place your marker.');
+        } finally {
+          if (searchBtn) { searchBtn.disabled = false; searchBtn.innerHTML = '<i class="fas fa-location-arrow"></i> Find on Map'; }
+        }
+      }
+
+      document.getElementById('mapSearchBtn').addEventListener('click', executeMapSearch);
+      document.getElementById('mapSearchInput').addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          executeMapSearch();
+        }
+      });
+
+      // Confirm Location Button
+      document.getElementById('confirmLocationBtn').onclick = () => {
+        document.getElementById('issueLatitude').value = selLat.toFixed(6);
+        document.getElementById('issueLongitude').value = selLng.toFixed(6);
+        overlay.remove();
+        showToast(`✅ Selected coordinates: ${selLat.toFixed(4)}, ${selLng.toFixed(4)}`);
+      };
+
+      setTimeout(() => map.invalidateSize(), 300);
+    }
+
+    // Form submission
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgDiv = document.getElementById('reportMessage');
+      const btn = document.getElementById('submitBtn');
+      const btnText = document.getElementById('submitBtnText');
+
+      btn.disabled = true;
+      btnText.textContent = 'Submitting...';
+
+      const formData = new FormData();
+      formData.append('title', document.getElementById('title').value);
+      formData.append('description', document.getElementById('description').value);
+      formData.append('category', selectedCategory);
+      formData.append('userEmail', userEmail);
+      formData.append('image', document.getElementById('image').files[0]);
+      formData.append('latitude', userLat || 18.5204);
+      formData.append('longitude', userLng || 73.8567);
+      const issueLat = document.getElementById('issueLatitude').value;
+      const issueLng = document.getElementById('issueLongitude').value;
+      formData.append('issueLatitude', issueLat || userLat || 18.5204);
+      formData.append('issueLongitude', issueLng || userLng || 73.8567);
+      const locVal = document.getElementById('locality').value.trim();
+      const cityVal = document.getElementById('city').value.trim();
+      const stateVal = document.getElementById('state').value.trim();
+      formData.append('locality', locVal || 'Local Neighborhood');
+      formData.append('city', cityVal || 'Pune');
+      formData.append('state', stateVal || 'Maharashtra');
+      formData.append('locationAddress', `${locVal ? locVal + ', ' : ''}${cityVal || 'Pune'}, ${stateVal || 'Maharashtra'}`);
+
+      try {
+        const res = await fetch('/report', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (res.ok) {
+          msgDiv.innerHTML = `<div style="background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:var(--green-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">
+            ✅ ${data.message} — Redirecting to feed...</div>`;
+          setTimeout(() => window.location.href = 'main.html', 2000);
+        } else {
+          msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">❌ ${data.message}</div>`;
+          btn.disabled = false; btnText.textContent = 'Submit Report';
+        }
+      } catch (err) {
+        msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">❌ Connection error. Make sure server is running.</div>`;
+        btn.disabled = false; btnText.textContent = 'Submit Report';
+      }
+    });
+
+    function logout(e) {
+      e.preventDefault();
+      if (!confirm('Log out?')) return;
+      ['userEmail','userFullname','userRole','userOrganization','loginTime','handlerType'].forEach(k => localStorage.removeItem(k));
+      window.location.href = 'index.html';
+    }
+
+    function showToast(msg) {
+      const t = document.createElement('div');
+      t.style.cssText = 'position:fixed;bottom:2rem;right:2rem;background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-primary);padding:0.875rem 1.25rem;border-radius:12px;font-size:0.9rem;box-shadow:var(--shadow-lg);z-index:99999;';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3000);
+    }
+
+    function switchCreateMode(mode) {
+      const singleTab = document.getElementById('tabModeSingle');
+      const bulkTab = document.getElementById('tabModeBulk');
+      const form = document.getElementById('reportForm');
+      const bulkContainer = document.getElementById('bulkCsvContainer');
+
+      if (mode === 'single') {
+        singleTab.className = 'btn btn-sm';
+        singleTab.style.background = 'var(--gradient-primary)';
+        singleTab.style.color = '#fff';
+        bulkTab.className = 'btn btn-sm btn-secondary';
+        bulkTab.style.background = 'transparent';
+        bulkTab.style.color = 'var(--text-secondary)';
+        form.style.display = 'block';
+        bulkContainer.style.display = 'none';
+      } else {
+        bulkTab.className = 'btn btn-sm';
+        bulkTab.style.background = 'var(--gradient-primary)';
+        bulkTab.style.color = '#fff';
+        singleTab.className = 'btn btn-sm btn-secondary';
+        singleTab.style.background = 'transparent';
+        singleTab.style.color = 'var(--text-secondary)';
+        form.style.display = 'none';
+        bulkContainer.style.display = 'block';
+      }
+    }
+
+    function onCitizenCsvChosen(input) {
+      const target = document.getElementById('citizenCsvFileName');
+      if (input.files && input.files[0]) {
+        target.innerHTML = `<strong>Selected:</strong> ${input.files[0].name} (${(input.files[0].size / 1024).toFixed(1)} KB)`;
+      } else {
+        target.textContent = 'No file chosen yet';
+      }
+    }
+
+    async function uploadCitizenCsv() {
+      const input = document.getElementById('citizenCsvFile');
+      const statusDiv = document.getElementById('citizenCsvStatus');
+      const btn = document.getElementById('btnCitizenCsvUpload');
+
+      if (!input.files || !input.files[0]) {
+        alert('Please choose a .csv file first.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Ingesting...';
+      statusDiv.style.display = 'block';
+      statusDiv.style.background = 'rgba(59,130,246,0.1)';
+      statusDiv.style.color = '#60a5fa';
+      statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing spreadsheet rows...';
+
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+      formData.append('userEmail', userEmail);
+
+      try {
+        const res = await fetch('/api/csv/upload-reports', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusDiv.style.background = 'rgba(34,197,94,0.1)';
+          statusDiv.style.color = '#4ade80';
+          statusDiv.innerHTML = `
+            <div style="font-weight:700; margin-bottom:4px;">✅ Bulk Upload Complete!</div>
+            <div>${data.message}</div>
+            <div style="margin-top:8px;">
+              <a href="activity.html" class="btn btn-sm" style="background:#22c55e; color:#fff; text-decoration:none; display:inline-block; margin-right:8px;">View My Reports</a>
+              <a href="main.html" class="btn btn-sm btn-secondary" style="text-decoration:none; display:inline-block;">Go to Feed</a>
+            </div>
+          `;
+          input.value = '';
+          document.getElementById('citizenCsvFileName').textContent = 'No file chosen yet';
+        } else {
+          statusDiv.style.background = 'rgba(239,68,68,0.1)';
+          statusDiv.style.color = '#f87171';
+          statusDiv.innerHTML = `❌ ${data.message}`;
+        }
+      } catch (err) {
+        statusDiv.style.background = 'rgba(239,68,68,0.1)';
+        statusDiv.style.color = '#f87171';
+        statusDiv.innerHTML = `❌ Failed to connect: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-upload"></i> Upload &amp; Ingest Reports';
+      }
+    }
+
+    const T = {
+      en: { pageTitle:'📸 Report Environmental Issue', pageSubtitle:'Document and report environmental problems in your area', labelCategory:'Issue Category', labelTitle:'Report Title', labelDesc:'Description', labelImage:'Upload Photo Evidence', labelLocation:'Issue Location', locationHint:'If the issue is at a different location, provide coordinates or pick on map:', submitBtnText:'Submit Report', navHome:'Home', navCreate:'Report Issue', navEwaste:'E-Waste', navProfile:'Profile', navMap:'Map View', navLogout:'Log Out' },
+      hi: { pageTitle:'📸 पर्यावरण समस्या रिपोर्ट करें', pageSubtitle:'अपने क्षेत्र की पर्यावरणीय समस्याएं दर्ज करें', labelCategory:'समस्या श्रेणी', labelTitle:'रिपोर्ट शीर्षक', labelDesc:'विवरण', labelImage:'फ़ोटो साक्ष्य अपलोड करें', labelLocation:'समस्या का स्थान', locationHint:'यदि समस्या किसी अलग स्थान पर है तो निर्देशांक दें:', submitBtnText:'रिपोर्ट जमा करें', navHome:'होम', navCreate:'समस्या रिपोर्ट', navEwaste:'ई-वेस्ट', navProfile:'प्रोफ़ाइल', navMap:'मानचित्र', navLogout:'लॉग आउट' },
+      mr: { pageTitle:'📸 पर्यावरण समस्या नोंदवा', pageSubtitle:'आपल्या क्षेत्रातील पर्यावरणीय समस्या नोंदवा', labelCategory:'समस्येचा प्रकार', labelTitle:'तक्रारीचे शीर्षक', labelDesc:'वर्णन', labelImage:'फोटो पुरावा अपलोड करा', labelLocation:'समस्येचे ठिकाण', locationHint:'जर समस्या वेगळ्या ठिकाणी असेल तर निर्देशांक द्या:', submitBtnText:'तक्रार सबमिट करा', navHome:'होम', navCreate:'समस्या नोंदवा', navEwaste:'ई-कचरा', navProfile:'प्रोफाइल', navMap:'नकाशा', navLogout:'लॉग आउट' }
+    };
+
+    function setLang(lang) {
+      const t = T[lang] || T.en;
+      Object.keys(t).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t[id];
+      });
+      localStorage.setItem('preferredLanguage', lang);
+    }
+
+    window.onload = () => {
+      const saved = localStorage.getItem('preferredLanguage') || 'en';
+      document.getElementById('langSelect').value = saved;
+      setLang(saved);
+      const theme = localStorage.getItem('ecoTheme');
+      if (theme === 'light') document.body.classList.add('light');
+    };
+  </script>
+</body>
+</html>

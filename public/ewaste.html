@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>E-Waste Disposal – EcoVoice</title>
+  <meta name="description"
+    content="Report and schedule e-waste collection. Citizens can report, handlers can collect, and track everything to certified recycling centers." />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+  <style>
+    /* Tab-specific */
+    .ewaste-hero {
+      background: linear-gradient(135deg, #0a0f20, #0e1a30, #0a1520);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: var(--border-radius-lg);
+      padding: 2rem;
+      margin-bottom: 2rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .ewaste-hero::before {
+      content: '♻️';
+      font-size: 8rem;
+      position: absolute;
+      right: 2rem;
+      top: 50%;
+      transform: translateY(-50%);
+      opacity: 0.07;
+    }
+
+    .ewaste-type-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+      gap: 0.6rem;
+    }
+
+    .ewaste-type-chip {
+      background: var(--bg-surface);
+      border: 2px solid var(--border-color);
+      border-radius: 10px;
+      padding: 0.75rem 0.5rem;
+      text-align: center;
+      cursor: pointer;
+      transition: var(--transition);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+
+    .ewaste-type-chip.selected {
+      border-color: var(--blue-500);
+      background: rgba(59, 130, 246, 0.1);
+      color: var(--blue-400);
+    }
+
+    .ewaste-type-chip:hover {
+      border-color: var(--blue-400);
+    }
+
+    .ewaste-type-icon {
+      font-size: 1.5rem;
+      display: block;
+      margin-bottom: 0.25rem;
+    }
+
+    /* Handler listing */
+    .handler-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* Status timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .timeline-step {
+      display: flex;
+      gap: 1rem;
+      position: relative;
+    }
+
+    .timeline-step::before {
+      content: '';
+      position: absolute;
+      left: 18px;
+      top: 36px;
+      width: 2px;
+      height: calc(100% + 0px);
+      background: var(--border-color);
+    }
+
+    .timeline-step:last-child::before {
+      display: none;
+    }
+
+    .timeline-dot {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      flex-shrink: 0;
+      background: var(--bg-surface);
+      border: 2px solid var(--border-color);
+      z-index: 1;
+    }
+
+    .timeline-dot.active {
+      border-color: var(--blue-500);
+      background: rgba(59, 130, 246, 0.15);
+    }
+
+    .timeline-dot.done {
+      border-color: var(--green-500);
+      background: rgba(34, 197, 94, 0.15);
+    }
+
+    .timeline-content {
+      padding-bottom: 1.25rem;
+    }
+
+    .timeline-title {
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+
+    .timeline-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 0.2rem;
+    }
+
+    /* Request card */
+    .ewaste-request-card {
+      background: var(--bg-card);
+      border: 1px solid rgba(59, 130, 246, 0.2);
+      border-radius: var(--border-radius-lg);
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+      transition: var(--transition);
+    }
+
+    .ewaste-request-card:hover {
+      border-color: rgba(59, 130, 246, 0.4);
+      box-shadow: 0 4px 20px rgba(59, 130, 246, 0.1);
+    }
+
+    .request-header {
+      background: linear-gradient(135deg, rgba(29, 78, 216, 0.3), rgba(124, 58, 237, 0.2));
+      padding: 0.875rem 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+    }
+  </style>
+</head>
+
+<body>
+
+  <header class="eco-header">
+    <div class="header-brand"><span class="brand-icon">🌿</span> EcoVoice</div>
+    <div style="font-size:0.875rem; color:var(--blue-400); font-weight:600;">
+      <i class="fas fa-recycle"></i> E-Waste Disposal Portal
+    </div>
+    <div class="header-right">
+      <select id="langSelect" class="lang-select" onchange="setLang(this.value)">
+        <option value="en">🌐 EN</option>
+        <option value="hi">🇮🇳 HI</option>
+        <option value="mr">🌿 MR</option>
+      </select>
+      <span id="userRoleBadge" class="badge badge-blue"></span>
+    </div>
+  </header>
+
+  <aside class="eco-sidebar">
+    <div class="sidebar-section-label">Navigation</div>
+    <a href="main.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-home"></i></span> Home</a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">Create & Act</div>
+    <a href="create.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-plus-circle"></i></span> Report Issue</a>
+    <a href="ewaste.html" class="sidebar-link ewaste-link active"><span class="link-icon">♻️</span> E-Waste Disposal</a>
+    <a href="community.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-comments"></i></span> Community Chat</a>
+    <a href="fund-requests.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> Remediation Funds</a>
+
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
+    <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> Profile</a>
+    <a href="activity.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-list-ul"></i></span> My Activity</a>
+    <a href="map-view.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> Map View</a>
+    <div style="flex:1;"></div>
+    <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);"><span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> Log Out</a>
+  </aside>
+
+  <main class="eco-main">
+    <!-- Hero -->
+    <div class="ewaste-hero">
+      <div class="badge badge-blue" style="margin-bottom:0.75rem;">♻️ E-Waste Disposal</div>
+      <h1
+        style="font-size:1.75rem; font-weight:800; margin-bottom:0.4rem; background:var(--gradient-ewaste); -webkit-background-clip:text; -webkit-text-fill-color:transparent;"
+        id="heroTitle">
+        Responsible E-Waste Disposal
+      </h1>
+      <p style="color:var(--text-secondary); font-size:0.95rem; max-width:600px;" id="heroDesc">
+        Old electronics contain toxic materials. Don't throw them in trash — connect with certified e-waste handlers for
+        safe collection and recycling.
+      </p>
+    </div>
+
+    <!-- Tab Navigation -->
+    <div class="tab-nav" style="max-width:700px;">
+      <button class="tab-btn active" id="tab-citizen" onclick="switchTab('citizen')">
+        👤 Citizen — Report E-Waste
+      </button>
+      <button class="tab-btn" id="tab-handler" onclick="switchTab('handler')">
+        🏢 Handler — Manage Pickups
+      </button>
+      <button class="tab-btn" id="tab-browse" onclick="switchTab('browse')">
+        🔍 Browse Requests
+      </button>
+      <button class="tab-btn" id="tab-handlers-list" onclick="switchTab('handlers-list')">
+        📋 Find Handlers
+      </button>
+      <button class="tab-btn" id="tab-csv" onclick="switchTab('csv')">
+        📁 Bulk CSV Center
+      </button>
+    </div>
+
+    <!-- ===== CITIZEN TAB: Report E-Waste ===== -->
+    <div class="tab-content active" id="tab-content-citizen" style="max-width:700px;">
+      <div class="page-header">
+        <h2 class="page-title" style="font-size:1.4rem;" id="citizenTabTitle">Schedule E-Waste Pickup</h2>
+        <p class="page-subtitle" id="citizenTabSub">Fill out the form and a certified handler will collect your e-waste
+        </p>
+      </div>
+
+      <!-- How it works -->
+      <div class="eco-card" style="margin-bottom:1.5rem;">
+        <h3 style="font-size:1rem; margin-bottom:1rem; color:var(--blue-400);">How It Works</h3>
+        <div class="timeline">
+          <div class="timeline-step">
+            <div class="timeline-dot active">📝</div>
+            <div class="timeline-content">
+              <div class="timeline-title">Submit Request</div>
+              <div class="timeline-desc">List your e-waste items and preferred pickup time</div>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-dot">🏢</div>
+            <div class="timeline-content">
+              <div class="timeline-title">Handler Accepts</div>
+              <div class="timeline-desc">A certified e-waste handler reviews and accepts your request</div>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-dot">🚛</div>
+            <div class="timeline-content">
+              <div class="timeline-title">Pickup Scheduled</div>
+              <div class="timeline-desc">Handler collects from your doorstep</div>
+            </div>
+          </div>
+          <div class="timeline-step">
+            <div class="timeline-dot">♻️</div>
+            <div class="timeline-content">
+              <div class="timeline-title">Safely Recycled</div>
+              <div class="timeline-desc">E-waste is taken to certified recycling centers</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <form id="ewasteForm">
+        <!-- E-Waste Types -->
+        <div class="form-group">
+          <label class="form-label" id="labelEwasteTypes">Select E-Waste Items (select all that apply)</label>
+          <div class="ewaste-type-grid" id="ewasteTypeGrid">
+            <div class="ewaste-type-chip" data-type="smartphone" onclick="toggleEwasteType('smartphone', this)"><span
+                class="ewaste-type-icon">📱</span>Smartphone</div>
+            <div class="ewaste-type-chip" data-type="laptop" onclick="toggleEwasteType('laptop', this)"><span
+                class="ewaste-type-icon">💻</span>Laptop</div>
+            <div class="ewaste-type-chip" data-type="desktop" onclick="toggleEwasteType('desktop', this)"><span
+                class="ewaste-type-icon">🖥️</span>Desktop PC</div>
+            <div class="ewaste-type-chip" data-type="tablet" onclick="toggleEwasteType('tablet', this)"><span
+                class="ewaste-type-icon">📲</span>Tablet</div>
+            <div class="ewaste-type-chip" data-type="television" onclick="toggleEwasteType('television', this)"><span
+                class="ewaste-type-icon">📺</span>Television</div>
+            <div class="ewaste-type-chip" data-type="battery" onclick="toggleEwasteType('battery', this)"><span
+                class="ewaste-type-icon">🔋</span>Battery</div>
+            <div class="ewaste-type-chip" data-type="refrigerator" onclick="toggleEwasteType('refrigerator', this)">
+              <span class="ewaste-type-icon">🧊</span>Refrigerator</div>
+            <div class="ewaste-type-chip" data-type="printer" onclick="toggleEwasteType('printer', this)"><span
+                class="ewaste-type-icon">🖨️</span>Printer</div>
+            <div class="ewaste-type-chip" data-type="cables" onclick="toggleEwasteType('cables', this)"><span
+                class="ewaste-type-icon">🔌</span>Cables/Chargers</div>
+            <div class="ewaste-type-chip" data-type="air_conditioner"
+              onclick="toggleEwasteType('air_conditioner', this)"><span class="ewaste-type-icon">❄️</span>AC Unit</div>
+            <div class="ewaste-type-chip" data-type="washing_machine"
+              onclick="toggleEwasteType('washing_machine', this)"><span class="ewaste-type-icon">🌀</span>Washing
+              Machine</div>
+            <div class="ewaste-type-chip" data-type="other_ewaste" onclick="toggleEwasteType('other_ewaste', this)">
+              <span class="ewaste-type-icon">⚙️</span>Other</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="labelEwasteTitle">Brief Description / Title</label>
+          <input type="text" id="ewasteTitle" required class="eco-input"
+            placeholder="e.g., Old laptop + 2 smartphones for disposal" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="labelEwasteDesc">Additional Details (optional)</label>
+          <textarea id="ewasteDesc" rows="3" class="eco-input"
+            placeholder="Condition, brand, quantity details..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="labelEwasteQty">Approximate Quantity</label>
+          <input type="text" id="ewasteQty" class="eco-input" placeholder="e.g., 3 items, ~5 kg" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="labelEwasteImage">Upload Photo (optional)</label>
+          <input type="file" id="ewasteImage" accept="image/*" style="display:none;" />
+          <div class="preview-box" onclick="document.getElementById('ewasteImage').click()" id="ewastePreviewBox"
+            style="border:2px dashed rgba(59,130,246,0.3); border-radius:12px; min-height:120px; display:flex; align-items:center; justify-content:center; cursor:pointer;">
+            <div style="text-align:center; color:var(--text-muted); font-size:0.875rem; padding:1.5rem;">
+              <i class="fas fa-camera" style="font-size:1.5rem; margin-bottom:0.4rem; display:block; opacity:0.5;"></i>
+              Click to upload photo of e-waste
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="labelPickupAddr">Pickup Address</label>
+          <textarea id="pickupAddress" required rows="2" class="eco-input"
+            placeholder="Full pickup address including flat, building, area, city..."></textarea>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:1.25rem;">
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" id="labelPickupDate">Preferred Pickup Date</label>
+            <input type="date" id="pickupDate" class="eco-input" />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label class="form-label" id="labelPickupTime">Preferred Time</label>
+            <select id="pickupTime" class="eco-input eco-select">
+              <option value="">Select time</option>
+              <option value="morning">Morning (8AM–12PM)</option>
+              <option value="afternoon">Afternoon (12PM–4PM)</option>
+              <option value="evening">Evening (4PM–7PM)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" id="labelPhone">Contact Phone</label>
+          <input type="tel" id="ewastePhone" class="eco-input" placeholder="+91 XXXXX XXXXX" />
+        </div>
+
+        <button type="submit" class="btn btn-ewaste btn-full btn-lg" id="ewasteSubmitBtn">
+          <i class="fas fa-recycle"></i> <span id="ewasteSubmitText">Submit Pickup Request</span>
+        </button>
+
+        <div id="ewasteMessage" style="margin-top:0.75rem;"></div>
+      </form>
+    </div>
+
+    <!-- ===== HANDLER TAB: Manage Pickups ===== -->
+    <div class="tab-content" id="tab-content-handler">
+      <div class="page-header">
+        <h2 class="page-title" style="font-size:1.4rem;">Handler Dashboard</h2>
+        <p class="page-subtitle">Manage e-waste pickup requests assigned to you or available for acceptance</p>
+      </div>
+
+      <div style="display:flex; gap:0.75rem; margin-bottom:1.5rem; flex-wrap:wrap;">
+        <button class="btn btn-secondary btn-sm" onclick="loadHandlerRequests('pending')" id="filterPending">📋 Pending
+          Requests</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadHandlerRequests('accepted')" id="filterAccepted">✅ My
+          Accepted</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadHandlerRequests('collected')" id="filterCollected">🚛
+          Collected</button>
+        <button class="btn btn-secondary btn-sm" onclick="loadHandlerRequests('recycled')" id="filterRecycled">♻️
+          Recycled</button>
+      </div>
+
+      <div id="handlerRequestsContainer">
+        <div class="empty-state">
+          <div class="empty-icon">🏢</div>
+          <h3>Handler Dashboard</h3>
+          <p>Select a filter above to view e-waste requests</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== BROWSE REQUESTS TAB ===== -->
+    <div class="tab-content" id="tab-content-browse">
+      <div class="page-header">
+        <h2 class="page-title" style="font-size:1.4rem;">All E-Waste Requests</h2>
+        <p class="page-subtitle">Browse and track all e-waste pickup requests in the community</p>
+      </div>
+      <div id="browseRequestsContainer">
+        <div class="empty-state">
+          <div class="empty-icon">🔍</div>
+          <h3>Loading requests...</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== FIND HANDLERS TAB ===== -->
+    <div class="tab-content" id="tab-content-handlers-list">
+      <div class="page-header">
+        <h2 class="page-title" style="font-size:1.4rem;">Certified E-Waste Handlers</h2>
+        <p class="page-subtitle">Find registered e-waste collection companies and recyclers in your area</p>
+      </div>
+      <div id="handlersListContainer" class="handler-grid">
+        <div class="empty-state" style="grid-column:1/-1;">
+          <div class="empty-icon">🏢</div>
+          <h3>Loading handlers...</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CSV TAB: Bulk Upload & Export ===== -->
+    <div class="tab-content" id="tab-content-csv" style="max-width:700px;">
+      <div class="page-header">
+        <h2 class="page-title" style="font-size:1.4rem;">📁 E-Waste Data &amp; CSV Center</h2>
+        <p class="page-subtitle">
+          Bulk-upload institutional disposal requests, register certified e-waste facilities, and export recycling manifests.
+        </p>
+      </div>
+
+      <!-- CARD 1: Bulk Upload Pickup Requests -->
+      <div class="eco-card" style="margin-bottom:1.5rem;">
+        <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem;">
+          <span style="font-size:1.4rem;">🚛</span>
+          <div>
+            <h3 style="margin:0; font-size:1.05rem;">Bulk Upload E-Waste Pickup Requests (CSV)</h3>
+            <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">
+              Ideal for offices, universities, schools, and apartment societies with bulk electronics inventory
+            </p>
+          </div>
+        </div>
+
+        <div style="border:2px dashed var(--border-color); border-radius:10px; padding:1.5rem; text-align:center; background:var(--bg-surface); margin:1rem 0;">
+          <i class="fas fa-file-csv" style="font-size:2rem; color:var(--blue-400); margin-bottom:0.5rem; display:block;"></i>
+          <input type="file" id="csvEwasteFile" accept=".csv" style="display:none;" onchange="updateEwasteFileName(this, 'csvEwasteFileName')"/>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('csvEwasteFile').click()">
+            Choose Pickup Requests .CSV
+          </button>
+          <div id="csvEwasteFileName" style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.4rem;">No file chosen</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <a href="/api/templates/ewaste-sample.csv" class="btn btn-secondary btn-sm" download>
+            <i class="fas fa-download"></i> Sample CSV Template
+          </a>
+          <button type="button" class="btn btn-ewaste btn-sm" onclick="uploadEwasteCSV()" id="btnUploadEwasteCsv">
+            <i class="fas fa-upload"></i> Upload Disposal Requests
+          </button>
+        </div>
+        <div id="csvEwasteStatus" style="margin-top:0.75rem; font-size:0.82rem; display:none; padding:8px 12px; border-radius:6px;"></div>
+      </div>
+
+      <!-- CARD 2: Bulk Upload Collection Centers & Recyclers -->
+      <div class="eco-card" style="margin-bottom:1.5rem;">
+        <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem;">
+          <span style="font-size:1.4rem;">🏢</span>
+          <div>
+            <h3 style="margin:0; font-size:1.05rem;">Bulk Register Collection Centers &amp; Recyclers (CSV)</h3>
+            <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">
+              Import certified recycling partners, municipal drop-off hubs, and state PCB registered centers
+            </p>
+          </div>
+        </div>
+
+        <div style="border:2px dashed var(--border-color); border-radius:10px; padding:1.5rem; text-align:center; background:var(--bg-surface); margin:1rem 0;">
+          <i class="fas fa-building" style="font-size:2rem; color:var(--teal-400); margin-bottom:0.5rem; display:block;"></i>
+          <input type="file" id="csvHandlersFile" accept=".csv" style="display:none;" onchange="updateEwasteFileName(this, 'csvHandlersFileName')"/>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('csvHandlersFile').click()">
+            Choose Recyclers/Centers .CSV
+          </button>
+          <div id="csvHandlersFileName" style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.4rem;">No file chosen</div>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
+          <a href="/api/templates/handlers-sample.csv" class="btn btn-secondary btn-sm" download>
+            <i class="fas fa-download"></i> Sample Centers Template
+          </a>
+          <button type="button" class="btn btn-primary btn-sm" onclick="uploadHandlersCSV()" id="btnUploadHandlersCsv">
+            <i class="fas fa-upload"></i> Import Recycling Centers
+          </button>
+        </div>
+        <div id="csvHandlersStatus" style="margin-top:0.75rem; font-size:0.82rem; display:none; padding:8px 12px; border-radius:6px;"></div>
+      </div>
+
+      <!-- CARD 3: Export Records -->
+      <div class="eco-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
+          <div>
+            <h3 style="margin:0; font-size:1.05rem;">📥 Export E-Waste Platform Manifests</h3>
+            <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">
+              Download spreadsheet logs of all requests, statuses, and certified center handoffs
+            </p>
+          </div>
+          <button class="btn btn-secondary btn-sm" onclick="exportEwasteCSV()">
+            <i class="fas fa-download"></i> Export E-Waste .CSV
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    const userEmail = localStorage.getItem('userEmail') || '';
+    const userRole = localStorage.getItem('userRole') || 'citizen';
+    const userName = localStorage.getItem('userFullname') || '';
+    const userOrg = localStorage.getItem('userOrganization') || '';
+
+    if (!userEmail) { window.location.href = 'signin.html'; }
+
+    // Show role badge
+    const roleLabels = { citizen: '👤 Citizen', worker: '🔧 Worker', ewaste_handler: '♻️ E-Waste Handler' };
+    document.getElementById('userRoleBadge').textContent = roleLabels[userRole] || userRole;
+
+    // Auto-switch tab for handlers
+    if (userRole === 'ewaste_handler') switchTab('handler');
+
+    // Track selected e-waste types
+    const selectedTypes = new Set();
+
+    function toggleEwasteType(type, el) {
+      if (selectedTypes.has(type)) {
+        selectedTypes.delete(type);
+        el.classList.remove('selected');
+      } else {
+        selectedTypes.add(type);
+        el.classList.add('selected');
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.getElementById(`tab-${tab}`).classList.add('active');
+      document.getElementById(`tab-content-${tab}`).classList.add('active');
+
+      if (tab === 'browse') loadBrowseRequests();
+      if (tab === 'handlers-list') loadHandlersList();
+      if (tab === 'handler') loadHandlerRequests('pending');
+    }
+
+    // Image preview for e-waste
+    document.getElementById('ewasteImage').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const url = URL.createObjectURL(file);
+        document.getElementById('ewastePreviewBox').innerHTML = `<img src="${url}" style="width:100%;height:150px;object-fit:cover;border-radius:10px;"/>`;
+      }
+    });
+
+    // Submit e-waste request
+    document.getElementById('ewasteForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const msgDiv = document.getElementById('ewasteMessage');
+      const btn = document.getElementById('ewasteSubmitBtn');
+      const btnText = document.getElementById('ewasteSubmitText');
+
+      if (selectedTypes.size === 0) {
+        msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">❌ Please select at least one e-waste type</div>`;
+        return;
+      }
+
+      btn.disabled = true;
+      btnText.textContent = 'Submitting...';
+
+      const formData = new FormData();
+      formData.append('citizenEmail', userEmail);
+      formData.append('citizenName', userName);
+      formData.append('citizenPhone', document.getElementById('ewastePhone').value);
+      formData.append('title', document.getElementById('ewasteTitle').value);
+      formData.append('description', document.getElementById('ewasteDesc').value);
+      formData.append('ewasteTypes', Array.from(selectedTypes).join(','));
+      formData.append('quantity', document.getElementById('ewasteQty').value);
+      formData.append('pickupAddress', document.getElementById('pickupAddress').value);
+      formData.append('preferredPickupDate', document.getElementById('pickupDate').value);
+      formData.append('preferredPickupTime', document.getElementById('pickupTime').value);
+
+      const imgFile = document.getElementById('ewasteImage').files[0];
+      if (imgFile) formData.append('image', imgFile);
+
+      try {
+        const res = await fetch('/ewaste/request', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (res.ok) {
+          msgDiv.innerHTML = `<div style="background:rgba(59,130,246,0.1); border:1px solid rgba(59,130,246,0.3); color:var(--blue-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">
+            ✅ ${data.message}<br/><small style="opacity:0.8;">A certified handler will review and accept your request soon.</small></div>`;
+          e.target.reset();
+          selectedTypes.clear();
+          document.querySelectorAll('.ewaste-type-chip').forEach(c => c.classList.remove('selected'));
+          document.getElementById('ewastePreviewBox').innerHTML = `<div style="text-align:center; color:var(--text-muted); font-size:0.875rem; padding:1.5rem;"><i class="fas fa-camera" style="font-size:1.5rem; margin-bottom:0.4rem; display:block; opacity:0.5;"></i>Click to upload photo of e-waste</div>`;
+          btn.disabled = false; btnText.textContent = 'Submit Pickup Request';
+        } else {
+          msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">❌ ${data.message}</div>`;
+          btn.disabled = false; btnText.textContent = 'Submit Pickup Request';
+        }
+      } catch (err) {
+        msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">❌ Connection error. Make sure server is running.</div>`;
+        btn.disabled = false; btnText.textContent = 'Submit Pickup Request';
+      }
+    });
+
+    // ---- Load handler requests ----
+    async function loadHandlerRequests(status) {
+      const container = document.getElementById('handlerRequestsContainer');
+      container.innerHTML = '<div style="text-align:center; padding:2rem; color:var(--text-muted);">Loading...</div>';
+
+      try {
+        let url = `/ewaste/requests?status=${status}`;
+        if (status === 'accepted' || status === 'collected' || status === 'recycled') {
+          url += `&handlerEmail=${encodeURIComponent(userEmail)}`;
+        }
+        const res = await fetch(url);
+        const requests = await res.json();
+
+        if (!requests.length) {
+          container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><h3>No ${status} requests</h3></div>`;
+          return;
+        }
+
+        container.innerHTML = requests.map(r => renderEwasteCard(r, true)).join('');
+      } catch { container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><h3>Failed to load</h3></div>`; }
+    }
+
+    // ---- Load browse requests ----
+    async function loadBrowseRequests() {
+      const container = document.getElementById('browseRequestsContainer');
+      container.innerHTML = '<div style="text-align:center; padding:2rem; color:var(--text-muted);">Loading...</div>';
+
+      try {
+        const res = await fetch(`/ewaste/requests`);
+        const requests = await res.json();
+
+        if (!requests.length) {
+          container.innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><h3>No e-waste requests yet</h3><p>Be the first to submit a pickup request!</p></div>`;
+          return;
+        }
+
+        container.innerHTML = requests.map(r => renderEwasteCard(r, false)).join('');
+      } catch { container.innerHTML = `<div class="empty-state"><div class="empty-icon">⚠️</div><h3>Failed to load</h3></div>`; }
+    }
+
+    // ---- Load handlers list ----
+    async function loadHandlersList() {
+      const container = document.getElementById('handlersListContainer');
+      container.innerHTML = '<div style="text-align:center; padding:2rem; color:var(--text-muted); grid-column:1/-1;">Loading handlers...</div>';
+
+      try {
+        const res = await fetch('/ewaste/handlers');
+        const handlers = await res.json();
+
+        if (!handlers.length) {
+          container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">🏢</div><h3>No handlers registered yet</h3><p>Be the first e-waste handler to <a href="signup.html?role=ewaste_handler" style="color:var(--blue-400);">register</a>!</p></div>`;
+          return;
+        }
+
+        const typeLabels = { collection_center: 'Collection Center', recycler: 'Certified Recycler', company: 'E-Waste Company' };
+
+        container.innerHTML = handlers.map(h => `
+          <div class="handler-card">
+            <div style="display:flex; align-items:center; gap:0.75rem; margin-bottom:1rem;">
+              <div style="width:48px; height:48px; background:rgba(59,130,246,0.15); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:1.5rem;">♻️</div>
+              <div>
+                <div style="font-weight:700;">${escHtml(h.organization || h.fullname)}</div>
+                <div class="badge badge-blue" style="margin-top:0.25rem;">${typeLabels[h.handlerType] || 'Handler'}</div>
+              </div>
+            </div>
+            ${h.serviceAreas && h.serviceAreas.length ? `
+              <div style="margin-bottom:0.75rem;">
+                <div style="font-size:0.78rem; color:var(--text-muted); margin-bottom:0.3rem;">📍 Service Areas:</div>
+                <div style="display:flex; flex-wrap:wrap; gap:0.3rem;">
+                  ${h.serviceAreas.map(a => `<span class="badge badge-teal">${escHtml(a)}</span>`).join('')}
+                </div>
+              </div>
+            ` : ''}
+            ${h.certifications ? `
+              <div style="font-size:0.8rem; color:var(--text-muted);">
+                <i class="fas fa-certificate" style="color:var(--amber-400);"></i> ${escHtml(h.certifications)}
+              </div>
+            ` : ''}
+            <div style="margin-top:0.75rem; font-size:0.8rem; color:var(--text-muted);">
+              📧 ${escHtml(h.email)}
+              ${h.phoneNumber ? `· 📞 ${escHtml(h.phoneNumber)}` : ''}
+            </div>
+          </div>
+        `).join('');
+      } catch { container.innerHTML = `<div class="empty-state" style="grid-column:1/-1;"><div class="empty-icon">⚠️</div><h3>Failed to load handlers</h3></div>`; }
+    }
+
+    // ---- Render e-waste card ----
+    function renderEwasteCard(r, isHandlerView) {
+      const statusColors = {
+        pending: 'var(--amber-400)', accepted: 'var(--blue-400)',
+        collected: 'var(--teal-400)', recycled: 'var(--green-400)', cancelled: 'var(--red-400)'
+      };
+      const statusIcons = {
+        pending: '⏳', accepted: '✅', collected: '🚛', recycled: '♻️', cancelled: '❌'
+      };
+      const imgUrl = r.image ? `/uploads/${r.image}` : null;
+      const isHandlerAssigned = r.assignedHandlerEmail === userEmail;
+      const isPending = r.status === 'pending';
+      const isHandler = userRole === 'ewaste_handler';
+
+      return `
+        <div class="ewaste-request-card">
+          <div class="request-header">
+            <div>
+              <div style="font-weight:700; font-size:0.95rem; color:white;">${escHtml(r.title)}</div>
+              <div style="font-size:0.75rem; color:rgba(255,255,255,0.6); margin-top:0.2rem;">${getTimeAgo(r.createdAt)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:0.5rem;">
+              <span class="status-dot ${r.status}"></span>
+              <span style="font-size:0.78rem; color:rgba(255,255,255,0.8); text-transform:uppercase; letter-spacing:0.05em;">${statusIcons[r.status]} ${r.status}</span>
+            </div>
+          </div>
+
+          <div style="padding:1.25rem;">
+            ${imgUrl ? `<img src="${imgUrl}" alt="${escHtml(r.title)}" style="width:100%;height:160px;object-fit:cover;border-radius:10px;margin-bottom:1rem;" onerror="this.style.display='none'"/>` : ''}
+
+            ${r.ewasteTypes && r.ewasteTypes.length ? `
+              <div class="ewaste-types" style="margin-bottom:0.75rem;">
+                ${r.ewasteTypes.map(t => `<span class="ewaste-type-chip" style="cursor:default;">${t.replace(/_/g, ' ')}</span>`).join('')}
+              </div>
+            ` : ''}
+
+            ${r.description ? `<p style="font-size:0.875rem; color:var(--text-secondary); margin-bottom:0.75rem;">${escHtml(r.description)}</p>` : ''}
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; font-size:0.8rem; color:var(--text-muted); margin-bottom:0.75rem;">
+              <div>📦 Qty: ${escHtml(r.quantity || 'Not specified')}</div>
+              <div>📍 ${escHtml(r.pickupAddress ? r.pickupAddress.substring(0, 40) + '...' : 'No address')}</div>
+              ${r.preferredPickupDate ? `<div>📅 ${r.preferredPickupDate}</div>` : ''}
+              ${r.preferredPickupTime ? `<div>⏰ ${r.preferredPickupTime}</div>` : ''}
+            </div>
+
+            ${r.assignedHandlerName ? `
+              <div style="padding:0.5rem 0.75rem; background:rgba(59,130,246,0.08); border:1px solid rgba(59,130,246,0.2); border-radius:8px; font-size:0.8rem; color:var(--blue-400); margin-bottom:0.75rem;">
+                <i class="fas fa-building"></i> Handler: <strong>${escHtml(r.assignedHandlerOrg || r.assignedHandlerName)}</strong>
+                ${r.handlerNotes ? ` — "${escHtml(r.handlerNotes)}"` : ''}
+              </div>
+            ` : ''}
+
+            ${r.recycledAt ? `
+              <div style="padding:0.5rem 0.75rem; background:rgba(34,197,94,0.08); border:1px solid rgba(34,197,94,0.2); border-radius:8px; font-size:0.8rem; color:var(--green-400); margin-bottom:0.75rem;">
+                ♻️ Recycled at: <strong>${escHtml(r.recycledAt)}</strong>
+              </div>
+            ` : ''}
+
+            <!-- Handler Actions -->
+            ${isHandler && isPending && !r.assignedHandlerEmail ? `
+              <div style="margin-top:0.75rem; display:flex; gap:0.5rem;">
+                <button onclick="acceptRequest('${r._id}')" class="btn btn-ewaste btn-sm">
+                  <i class="fas fa-check"></i> Accept Pickup
+                </button>
+              </div>
+            ` : ''}
+
+            ${isHandler && isHandlerAssigned && r.status === 'accepted' ? `
+              <div style="margin-top:0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap;">
+                <button onclick="markCollected('${r._id}')" class="btn btn-sm" style="background:rgba(20,184,166,0.2); color:var(--teal-400); border:1px solid rgba(20,184,166,0.3);">
+                  🚛 Mark Collected
+                </button>
+              </div>
+            ` : ''}
+
+            ${isHandler && isHandlerAssigned && r.status === 'collected' ? `
+              <div style="margin-top:0.75rem; display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
+                <input type="text" id="recycleCenter-${r._id}" class="eco-input" placeholder="Recycling center name..." style="flex:1; font-size:0.8rem; padding:0.5rem 0.75rem;"/>
+                <button onclick="markRecycled('${r._id}')" class="btn btn-primary btn-sm">
+                  ♻️ Mark Recycled
+                </button>
+              </div>
+            ` : ''}
+
+            <!-- Citizen cancel -->
+            ${r.citizenEmail === userEmail && isPending ? `
+              <div style="margin-top:0.75rem;">
+                <button onclick="cancelRequest('${r._id}')" class="btn btn-danger btn-sm">
+                  <i class="fas fa-times"></i> Cancel Request
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `;
+    }
+
+    // ---- Handler actions ----
+    async function acceptRequest(id) {
+      const notes = prompt('Add a note for the citizen (optional):');
+      try {
+        const res = await fetch(`/ewaste/request/${id}/accept`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            handlerEmail: userEmail,
+            handlerName: userName,
+            handlerOrg: userOrg,
+            handlerNotes: notes || ''
+          })
+        });
+        const data = await res.json();
+        if (res.ok) { showToast('✅ Request accepted!'); loadHandlerRequests('accepted'); }
+        else showToast('❌ ' + data.message);
+      } catch { showToast('❌ Failed to accept request.'); }
+    }
+
+    async function markCollected(id) {
+      try {
+        const res = await fetch(`/ewaste/request/${id}/collect`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ handlerEmail: userEmail })
+        });
+        const data = await res.json();
+        if (res.ok) { showToast('🚛 Marked as collected!'); loadHandlerRequests('collected'); }
+        else showToast('❌ ' + data.message);
+      } catch { showToast('❌ Failed.'); }
+    }
+
+    async function markRecycled(id) {
+      const center = document.getElementById(`recycleCenter-${id}`)?.value.trim();
+      if (!center) { showToast('Please enter the recycling center name'); return; }
+      try {
+        const res = await fetch(`/ewaste/request/${id}/recycle`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ handlerEmail: userEmail, recycledAt: center })
+        });
+        const data = await res.json();
+        if (res.ok) { showToast('♻️ Marked as recycled!'); loadHandlerRequests('recycled'); }
+        else showToast('❌ ' + data.message);
+      } catch { showToast('❌ Failed.'); }
+    }
+
+    async function cancelRequest(id) {
+      if (!confirm('Cancel this e-waste pickup request?')) return;
+      try {
+        const res = await fetch(`/ewaste/request/${id}/cancel`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ citizenEmail: userEmail })
+        });
+        const data = await res.json();
+        if (res.ok) { showToast('✅ Request cancelled.'); loadBrowseRequests(); }
+        else showToast('❌ ' + data.message);
+      } catch { showToast('❌ Failed.'); }
+    }
+
+    // Utils
+    function escHtml(text) {
+      const d = document.createElement('div');
+      d.textContent = text || '';
+      return d.innerHTML;
+    }
+
+    function getTimeAgo(dateString) {
+      const diff = Math.floor((Date.now() - new Date(dateString)) / 1000);
+      if (diff < 60) return 'Just now';
+      if (diff < 3600) return `${Math.floor(diff / 60)}m ago`;
+      if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+      return new Date(dateString).toLocaleDateString();
+    }
+
+    function showToast(msg) {
+      const t = document.createElement('div');
+      t.style.cssText = 'position:fixed;bottom:2rem;right:2rem;background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-primary);padding:0.875rem 1.25rem;border-radius:12px;font-size:0.9rem;box-shadow:var(--shadow-lg);z-index:99999;max-width:350px;';
+      t.textContent = msg;
+      document.body.appendChild(t);
+      setTimeout(() => t.remove(), 3500);
+    }
+
+    function logout(e) {
+      e.preventDefault();
+      if (!confirm('Log out?')) return;
+      ['userEmail', 'userFullname', 'userRole', 'userOrganization', 'loginTime', 'handlerType'].forEach(k => localStorage.removeItem(k));
+      window.location.href = 'index.html';
+    }
+
+    // CSV Functions
+    function updateEwasteFileName(input, targetId) {
+      const target = document.getElementById(targetId);
+      if (input.files && input.files[0]) {
+        target.innerHTML = `<strong>Selected:</strong> ${input.files[0].name} (${(input.files[0].size / 1024).toFixed(1)} KB)`;
+      } else {
+        target.textContent = 'No file chosen';
+      }
+    }
+
+    async function uploadEwasteCSV() {
+      const input = document.getElementById('csvEwasteFile');
+      const statusDiv = document.getElementById('csvEwasteStatus');
+      const btn = document.getElementById('btnUploadEwasteCsv');
+      if (!input.files || !input.files[0]) {
+        alert('Please select an e-waste requests .csv file first.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+      statusDiv.style.display = 'block';
+      statusDiv.style.background = 'rgba(59,130,246,0.1)';
+      statusDiv.style.color = '#60a5fa';
+      statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading & parsing e-waste requests...';
+
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+      formData.append('citizenEmail', userEmail);
+
+      try {
+        const res = await fetch('/api/csv/upload-ewaste', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusDiv.style.background = 'rgba(34,197,94,0.1)';
+          statusDiv.style.color = '#4ade80';
+          statusDiv.innerHTML = `
+            <div style="font-weight:700; margin-bottom:4px;">✅ Bulk E-Waste Imported!</div>
+            <div>${data.message}</div>
+          `;
+          input.value = '';
+          document.getElementById('csvEwasteFileName').textContent = 'No file chosen';
+          loadBrowseRequests();
+        } else {
+          statusDiv.style.background = 'rgba(239,68,68,0.1)';
+          statusDiv.style.color = '#f87171';
+          statusDiv.innerHTML = `❌ ${data.message}`;
+        }
+      } catch (err) {
+        statusDiv.style.background = 'rgba(239,68,68,0.1)';
+        statusDiv.style.color = '#f87171';
+        statusDiv.innerHTML = `❌ Upload failed: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-upload"></i> Upload Disposal Requests';
+      }
+    }
+
+    async function uploadHandlersCSV() {
+      const input = document.getElementById('csvHandlersFile');
+      const statusDiv = document.getElementById('csvHandlersStatus');
+      const btn = document.getElementById('btnUploadHandlersCsv');
+      if (!input.files || !input.files[0]) {
+        alert('Please select a collection centers/recyclers .csv file first.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+      statusDiv.style.display = 'block';
+      statusDiv.style.background = 'rgba(59,130,246,0.1)';
+      statusDiv.style.color = '#60a5fa';
+      statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Registering recycling centers...';
+
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+
+      try {
+        const res = await fetch('/api/csv/upload-handlers', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusDiv.style.background = 'rgba(34,197,94,0.1)';
+          statusDiv.style.color = '#4ade80';
+          statusDiv.innerHTML = `
+            <div style="font-weight:700; margin-bottom:4px;">✅ Centers Registered!</div>
+            <div>${data.message}</div>
+          `;
+          input.value = '';
+          document.getElementById('csvHandlersFileName').textContent = 'No file chosen';
+          loadHandlersList();
+        } else {
+          statusDiv.style.background = 'rgba(239,68,68,0.1)';
+          statusDiv.style.color = '#f87171';
+          statusDiv.innerHTML = `❌ ${data.message}`;
+        }
+      } catch (err) {
+        statusDiv.style.background = 'rgba(239,68,68,0.1)';
+        statusDiv.style.color = '#f87171';
+        statusDiv.innerHTML = `❌ Upload failed: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-upload"></i> Import Recycling Centers';
+      }
+    }
+
+    function exportEwasteCSV() {
+      window.location.href = '/api/csv/export-ewaste';
+    }
+
+    // Language
+    const T = {
+      en: { heroTitle: 'Responsible E-Waste Disposal', heroDesc: 'Old electronics contain toxic materials. Don\'t throw them in trash — connect with certified e-waste handlers for safe collection and recycling.' },
+      hi: { heroTitle: 'जिम्मेदार ई-वेस्ट निपटान', heroDesc: 'पुराने इलेक्ट्रॉनिक्स में विषाक्त पदार्थ होते हैं। उन्हें कूड़ेदान में न फेंकें।' },
+      mr: { heroTitle: 'जबाबदार ई-कचरा विल्हेवाट', heroDesc: 'जुनी इलेक्ट्रॉनिक उपकरणे विषारी असतात. कचऱ्यात टाकू नका.' }
+    };
+
+    function setLang(lang) {
+      const t = T[lang] || T.en;
+      Object.keys(t).forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = t[id];
+      });
+      localStorage.setItem('preferredLanguage', lang);
+    }
+
+    window.onload = () => {
+      const saved = localStorage.getItem('preferredLanguage') || 'en';
+      document.getElementById('langSelect').value = saved;
+      setLang(saved);
+      const theme = localStorage.getItem('ecoTheme');
+      if (theme === 'light') document.body.classList.add('light');
+
+      // Set min date to today
+      document.getElementById('pickupDate').min = new Date().toISOString().split('T')[0];
+
+      // Auto-show handler tab if handler
+      if (userRole === 'ewaste_handler') {
+        switchTab('handler');
+        loadHandlerRequests('pending');
+      }
+    };
+  </script>
+</body>
+
+</html>

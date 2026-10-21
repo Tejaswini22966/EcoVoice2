@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Municipal Authority Oversight — EcoVoice</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+  <!-- Leaflet Map CSS & JS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <style>
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .authority-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      background: rgba(168, 85, 247, 0.15);
+      border: 1px solid rgba(168, 85, 247, 0.35);
+      color: #c084fc;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    /* Stats Grid */
+    .authority-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .auth-stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .auth-stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #a855f7, #3b82f6);
+    }
+
+    .auth-stat-val {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.1;
+      margin-bottom: 0.25rem;
+    }
+
+    .auth-stat-lbl {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    /* Escalated Item Card */
+    .queue-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .queue-card:hover {
+      border-color: rgba(168, 85, 247, 0.4);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+
+    .queue-header {
+      padding: 1rem 1.25rem;
+      background: rgba(0,0,0,0.2);
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .queue-body {
+      padding: 1.25rem;
+      display: grid;
+      grid-template-columns: 160px 1fr;
+      gap: 1.25rem;
+    }
+
+    @media (max-width: 640px) {
+      .queue-body {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .queue-thumb {
+      width: 100%;
+      height: 130px;
+      object-fit: cover;
+      border-radius: 8px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-color);
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.85);
+      backdrop-filter: blur(8px);
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    .modal-overlay.active { display: flex; }
+
+    .modal-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 760px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+
+    .modal-head {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border-color);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      background: var(--bg-card);
+      z-index: 10;
+    }
+
+    .modal-main {
+      padding: 1.5rem;
+    }
+
+    .view-panel { display: none; }
+    .view-panel.active { display: block; }
+
+    #authorityMap {
+      width: 100%;
+      height: 540px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border-color);
+    }
+
+    /* Table styles */
+    .worker-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    .worker-table th, .worker-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-color);
+      text-align: left;
+    }
+    .worker-table th {
+      background: rgba(0,0,0,0.25);
+      color: var(--text-muted);
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Top Header -->
+  <header class="eco-header">
+    <div style="display:flex; align-items:center; gap:1.25rem;">
+      <a href="authority.html" style="text-decoration:none; display:flex; align-items:center; gap:0.5rem;" class="header-brand">
+        <span class="brand-icon">🌿</span> EcoVoice
+      </a>
+      <span class="authority-badge">
+        <i class="fas fa-landmark"></i> Municipal Authority &amp; Oversight
+      </span>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:1rem;">
+      <div id="authHeaderName" style="font-size:0.85rem; font-weight:600; color:var(--text-secondary);">
+        <!-- Filled by JS -->
+      </div>
+      <button class="btn btn-secondary" onclick="toggleDark(event)" style="padding:6px 12px; font-size:0.82rem;" title="Toggle Theme">
+        <i class="fas fa-adjust"></i>
+      </button>
+      <button class="btn btn-primary" onclick="logout(event)" style="padding:6px 14px; font-size:0.82rem; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); color:#fca5a5;">
+        <i class="fas fa-sign-out-alt"></i> Logout
+      </button>
+    </div>
+  </header>
+
+  <!-- Authority Sidebar -->
+  <aside class="eco-sidebar">
+    <div class="sidebar-section-label">Command Center</div>
+    <a href="#" class="sidebar-link active" onclick="switchAuthTab('overview', this)">
+      <span class="link-icon"><i class="fas fa-chart-pie"></i></span> <span>Overview</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchAuthTab('queue', this, 'all')">
+      <span class="link-icon"><i class="fas fa-bolt" style="color:#f59e0b;"></i></span> <span>Escalated Queue</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchAuthTab('workers', this)">
+      <span class="link-icon"><i class="fas fa-users-cog"></i></span> <span>Worker Squads</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchAuthTab('queue', this, 'awaiting_verification')">
+      <span class="link-icon"><i class="fas fa-check-circle" style="color:#10b981;"></i></span> <span>Verification Approvals</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchAuthTab('map', this)">
+      <span class="link-icon"><i class="fas fa-map-marked-alt"></i></span> <span>Jurisdiction Map</span>
+    </a>
+    <a href="#" class="sidebar-link" onclick="switchAuthTab('csv-hub', this)">
+      <span class="link-icon"><i class="fas fa-file-csv" style="color:#38bdf8;"></i></span> <span>CSV Operations Hub</span>
+    </a>
+
+    <div class="sidebar-section-label" style="margin-top:0.6rem;">Cross-Role Portals</div>
+    <a href="main.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-newspaper"></i></span> <span>Citizen Feed</span>
+    </a>
+    <a href="ewaste.html" class="sidebar-link">
+      <span class="link-icon"><i class="fas fa-recycle"></i></span> <span>E-Waste Portal</span>
+    </a>
+    <div style="flex:1;"></div>
+    <a href="#" onclick="logout(event)" class="sidebar-link" style="color:var(--red-400);">
+      <span class="link-icon"><i class="fas fa-sign-out-alt"></i></span> <span>Logout</span>
+    </a>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="eco-main">
+
+    <!-- VIEW 1: OVERVIEW METRICS -->
+    <section id="viewOverview" class="view-panel active">
+      <div class="page-header" style="margin-bottom:1.5rem;">
+        <h1 class="page-title">🏛️ Municipal Authority Overview</h1>
+        <p class="page-subtitle" id="authWelcomeSub">
+          Official oversight dashboard — review escalated complaints (&gt; 10 votes), assign registered workers, and verify remediation.
+        </p>
+      </div>
+
+      <!-- Live summary cards -->
+      <div class="authority-stats-grid">
+        <div class="auth-stat-card">
+          <div class="auth-stat-val" id="authStatTotal">—</div>
+          <div class="auth-stat-lbl">Total Incidents</div>
+        </div>
+        <div class="auth-stat-card" style="border-left:4px solid #f59e0b;">
+          <div class="auth-stat-val" id="authStatEscalated" style="color:#fbbf24;">—</div>
+          <div class="auth-stat-lbl">Escalated (&gt;10 Votes)</div>
+        </div>
+        <div class="auth-stat-card" style="border-left:4px solid #ef4444;">
+          <div class="auth-stat-val" id="authStatUnassigned" style="color:#f87171;">—</div>
+          <div class="auth-stat-lbl">Unassigned Escalated</div>
+        </div>
+        <div class="auth-stat-card" style="border-left:4px solid #8b5cf6;">
+          <div class="auth-stat-val" id="authStatProgress" style="color:#c084fc;">—</div>
+          <div class="auth-stat-lbl">In Progress</div>
+        </div>
+        <div class="auth-stat-card" style="border-left:4px solid #10b981;">
+          <div class="auth-stat-val" id="authStatVerify" style="color:#34d399;">—</div>
+          <div class="auth-stat-lbl">Awaiting Verification</div>
+        </div>
+        <div class="auth-stat-card" style="border-left:4px solid #22c55e;">
+          <div class="auth-stat-val" id="authStatResolved" style="color:#4ade80;">—</div>
+          <div class="auth-stat-lbl">Resolved</div>
+        </div>
+      </div>
+
+      <!-- Quick Escalated Queue Overview -->
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+        <h2 style="font-family:'Space Grotesk',sans-serif; font-size:1.25rem; margin:0;">
+          ⚡ Urgent Escalated Complaints Requiring Action
+        </h2>
+        <button class="btn btn-secondary" onclick="loadAuthorityOverview()" style="font-size:0.8rem; padding:6px 12px;">
+          <i class="fas fa-sync-alt"></i> Refresh Data
+        </button>
+      </div>
+
+      <div id="overviewEscalatedList">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 2: FULL ESCALATED QUEUE -->
+    <section id="viewQueue" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.25rem;">
+        <h1 class="page-title">⚡ Escalated Complaints Queue</h1>
+        <p class="page-subtitle">Citizen reports with &gt; 10 verified upvotes requiring official municipal dispatch.</p>
+      </div>
+
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); padding:1rem 1.25rem; margin-bottom:1.5rem; display:flex; flex-wrap:wrap; gap:1rem; align-items:center;">
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:3px;">QUEUE FILTER</label>
+          <select id="authQueueStatus" class="eco-input" style="padding:6px 12px; font-size:0.85rem;" onchange="loadAuthorityQueue()">
+            <option value="all">All Escalated Reports (&gt;10 Votes)</option>
+            <option value="unassigned">⚠️ Unassigned (Needs Dispatch)</option>
+            <option value="assigned">Assigned to Workers</option>
+            <option value="awaiting_verification">Awaiting Verification</option>
+            <option value="resolved">Resolved / Closed</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:3px;">CATEGORY</label>
+          <select id="authQueueCategory" class="eco-input" style="padding:6px 12px; font-size:0.85rem;" onchange="loadAuthorityQueue()">
+            <option value="all">All Categories</option>
+            <option value="waste_dumping">🗑️ Waste Dumping</option>
+            <option value="water_pollution">💧 Water Pollution</option>
+            <option value="air_pollution">🌫️ Air Pollution</option>
+            <option value="deforestation">🌳 Deforestation</option>
+            <option value="noise_pollution">🔊 Noise Pollution</option>
+            <option value="soil_contamination">🌍 Soil Contamination</option>
+          </select>
+        </div>
+
+        <div>
+          <label style="font-size:0.75rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:3px;">PRIORITY RANK</label>
+          <select id="authQueuePriority" class="eco-input" style="padding:6px 12px; font-size:0.85rem;" onchange="loadAuthorityQueue()">
+            <option value="all">All Priorities (Critical First)</option>
+            <option value="Critical">🔴 Critical Priority</option>
+            <option value="High">🟠 High Priority</option>
+            <option value="Medium">🟡 Medium Priority</option>
+            <option value="Low">🟢 Low Priority</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="fullQueueList">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- VIEW 3: WORKER SQUADS DIRECTORY -->
+    <section id="viewWorkers" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.5rem;">
+        <h1 class="page-title">👷 Field Worker Directory &amp; Load Allocation</h1>
+        <p class="page-subtitle">Registered municipal personnel available for environmental remediation tasks.</p>
+      </div>
+
+      <div style="background:var(--bg-card); border:1px solid var(--border-color); border-radius:var(--radius-md); overflow:hidden;">
+        <table class="worker-table">
+          <thead>
+            <tr>
+              <th>Personnel</th>
+              <th>Department / Squad</th>
+              <th>Contact Email</th>
+              <th>Active Tasks</th>
+              <th>Completed Tasks</th>
+              <th>EcoPoints</th>
+            </tr>
+          </thead>
+          <tbody id="workersTableBody">
+            <!-- Rendered by JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 4: JURISDICTION MAP -->
+    <section id="viewMap" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.5rem;">
+        <h1 class="page-title">🗺️ Jurisdiction Environmental Threat Map</h1>
+        <p class="page-subtitle">Locations of all citizen reports crossing the 10 upvote escalation threshold.</p>
+      </div>
+      <div id="authorityMap"></div>
+    </section>
+
+    <!-- VIEW 5: CSV OPERATIONS HUB -->
+    <section id="viewCsvHub" class="view-panel">
+      <div class="page-header" style="margin-bottom:1.5rem;">
+        <h1 class="page-title">📁 Data &amp; CSV Operations Hub</h1>
+        <p class="page-subtitle">
+          Bulk-upload external survey complaints, import worker squads, register e-waste facilities, and export official municipal records.
+        </p>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:1.5rem; margin-bottom:2rem;">
+
+        <!-- MODULE 1: BULK COMPLAINTS UPLOAD -->
+        <div class="auth-stat-card" style="padding:1.5rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem;">
+            <div style="width:36px; height:36px; border-radius:8px; background:rgba(2,132,199,0.15); color:#38bdf8; display:flex; align-items:center; justify-content:center; font-size:1.1rem;">
+              <i class="fas fa-file-upload"></i>
+            </div>
+            <div>
+              <h3 style="margin:0; font-size:1.05rem;">Bulk Upload Complaints (CSV)</h3>
+              <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">Import environmental audit spreadsheets or field surveys</p>
+            </div>
+          </div>
+
+          <div style="margin:1rem 0; padding:1.25rem; border:2px dashed var(--border-color); border-radius:10px; text-align:center; background:var(--bg-surface);">
+            <i class="fas fa-file-csv" style="font-size:2rem; color:var(--text-muted); margin-bottom:0.5rem; display:block;"></i>
+            <input type="file" id="csvReportsFileInput" accept=".csv" style="display:none;" onchange="updateFileName(this, 'csvReportsFileName')"/>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('csvReportsFileInput').click()">
+              Choose Complaints .CSV
+            </button>
+            <div id="csvReportsFileName" style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.4rem;">No file chosen</div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; gap:0.5rem; flex-wrap:wrap;">
+            <a href="/api/templates/reports-sample.csv" class="btn btn-secondary btn-sm" download>
+              <i class="fas fa-download"></i> Sample CSV Template
+            </a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="submitReportsCsv()" id="btnSubmitReportsCsv">
+              <i class="fas fa-upload"></i> Upload &amp; Ingest
+            </button>
+          </div>
+          <div id="csvReportsStatus" style="margin-top:0.75rem; font-size:0.82rem; display:none; padding:8px 12px; border-radius:6px;"></div>
+        </div>
+
+        <!-- MODULE 2: EXPORT MUNICIPAL DATA -->
+        <div class="auth-stat-card" style="padding:1.5rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem;">
+            <div style="width:36px; height:36px; border-radius:8px; background:rgba(16,185,129,0.15); color:#34d399; display:flex; align-items:center; justify-content:center; font-size:1.1rem;">
+              <i class="fas fa-file-export"></i>
+            </div>
+            <div>
+              <h3 style="margin:0; font-size:1.05rem;">Export Platform Records (CSV)</h3>
+              <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">Download clean datasets for reporting and departmental audits</p>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-direction:column; gap:0.75rem; margin-top:1.25rem;">
+            <div style="padding:0.75rem; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong style="font-size:0.85rem;">All Complaints &amp; Escalations</strong>
+                <div style="font-size:0.75rem; color:var(--text-muted);">Coordinates, categories, upvotes, and resolution statuses</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="exportReportsCSV(false)">
+                <i class="fas fa-download"></i> Export .CSV
+              </button>
+            </div>
+
+            <div style="padding:0.75rem; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong style="font-size:0.85rem;">Escalated Only (&gt; 10 Votes)</strong>
+                <div style="font-size:0.75rem; color:var(--text-muted);">Official municipal backlog ready for committee review</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="exportReportsCSV(true)">
+                <i class="fas fa-download"></i> Export .CSV
+              </button>
+            </div>
+
+            <div style="padding:0.75rem; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:8px; display:flex; justify-content:space-between; align-items:center;">
+              <div>
+                <strong style="font-size:0.85rem;">E-Waste Requests &amp; Recycling</strong>
+                <div style="font-size:0.75rem; color:var(--text-muted);">Full history of electronic waste pickups and certified recycling</div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="exportEwasteCSV()">
+                <i class="fas fa-download"></i> Export .CSV
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODULE 3: BULK IMPORT WORKERS -->
+        <div class="auth-stat-card" style="padding:1.5rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem;">
+            <div style="width:36px; height:36px; border-radius:8px; background:rgba(245,158,11,0.15); color:#fbbf24; display:flex; align-items:center; justify-content:center; font-size:1.1rem;">
+              <i class="fas fa-users-cog"></i>
+            </div>
+            <div>
+              <h3 style="margin:0; font-size:1.05rem;">Bulk Import Workers (CSV)</h3>
+              <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">Batch-register environmental sanitation squad personnel</p>
+            </div>
+          </div>
+
+          <div style="margin:1rem 0; padding:1.25rem; border:2px dashed var(--border-color); border-radius:10px; text-align:center; background:var(--bg-surface);">
+            <i class="fas fa-user-plus" style="font-size:2rem; color:var(--text-muted); margin-bottom:0.5rem; display:block;"></i>
+            <input type="file" id="csvWorkersFileInput" accept=".csv" style="display:none;" onchange="updateFileName(this, 'csvWorkersFileName')"/>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('csvWorkersFileInput').click()">
+              Choose Workers .CSV
+            </button>
+            <div id="csvWorkersFileName" style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.4rem;">No file chosen</div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; gap:0.5rem; flex-wrap:wrap;">
+            <a href="/api/templates/workers-sample.csv" class="btn btn-secondary btn-sm" download>
+              <i class="fas fa-download"></i> Sample Template
+            </a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="submitWorkersCsv()" id="btnSubmitWorkersCsv">
+              <i class="fas fa-upload"></i> Import Squads
+            </button>
+          </div>
+          <div id="csvWorkersStatus" style="margin-top:0.75rem; font-size:0.82rem; display:none; padding:8px 12px; border-radius:6px;"></div>
+        </div>
+
+        <!-- MODULE 4: BULK IMPORT E-WASTE HANDLERS -->
+        <div class="auth-stat-card" style="padding:1.5rem;">
+          <div style="display:flex; align-items:center; gap:0.6rem; margin-bottom:0.75rem;">
+            <div style="width:36px; height:36px; border-radius:8px; background:rgba(99,102,241,0.15); color:#818cf8; display:flex; align-items:center; justify-content:center; font-size:1.1rem;">
+              <i class="fas fa-recycle"></i>
+            </div>
+            <div>
+              <h3 style="margin:0; font-size:1.05rem;">Bulk Import Recyclers (CSV)</h3>
+              <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">Register authorized collection centers and recycler partners</p>
+            </div>
+          </div>
+
+          <div style="margin:1rem 0; padding:1.25rem; border:2px dashed var(--border-color); border-radius:10px; text-align:center; background:var(--bg-surface);">
+            <i class="fas fa-building" style="font-size:2rem; color:var(--text-muted); margin-bottom:0.5rem; display:block;"></i>
+            <input type="file" id="csvHandlersFileInput" accept=".csv" style="display:none;" onchange="updateFileName(this, 'csvHandlersFileName')"/>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('csvHandlersFileInput').click()">
+              Choose Handlers .CSV
+            </button>
+            <div id="csvHandlersFileName" style="font-size:0.8rem; color:var(--text-secondary); margin-top:0.4rem;">No file chosen</div>
+          </div>
+
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:1rem; gap:0.5rem; flex-wrap:wrap;">
+            <a href="/api/templates/handlers-sample.csv" class="btn btn-secondary btn-sm" download>
+              <i class="fas fa-download"></i> Sample Template
+            </a>
+            <button type="button" class="btn btn-primary btn-sm" onclick="submitHandlersCsv()" id="btnSubmitHandlersCsv">
+              <i class="fas fa-upload"></i> Import Handlers
+            </button>
+          </div>
+          <div id="csvHandlersStatus" style="margin-top:0.75rem; font-size:0.82rem; display:none; padding:8px 12px; border-radius:6px;"></div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===== WORKER ASSIGNMENT MODAL ===== -->
+  <div class="modal-overlay" id="assignModal">
+    <div class="modal-box" style="max-width:580px;">
+      <div class="modal-head">
+        <h3 style="margin:0; font-size:1.15rem; color:var(--text-primary);">
+          📋 Assign Report to Municipal Worker
+        </h3>
+        <button class="modal-close-btn" onclick="closeAssignModal()" style="background:transparent; border:none; color:var(--text-muted); font-size:1.2rem; cursor:pointer;"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-main">
+        <form id="assignForm" onsubmit="submitWorkerAssignment(event)">
+          <input type="hidden" id="assignReportId"/>
+
+          <div style="margin-bottom:1rem; padding:0.8rem; background:var(--bg-surface); border:1px solid var(--border-color); border-radius:8px;">
+            <div style="font-size:0.75rem; color:#f59e0b; font-weight:700;">ESCALATED REPORT</div>
+            <div id="assignReportTitle" style="font-weight:700; font-size:0.95rem; margin-top:2px;">—</div>
+            <div id="assignReportLocation" style="font-size:0.8rem; color:var(--text-secondary); margin-top:2px;">—</div>
+          </div>
+
+          <div style="margin-bottom:1rem;">
+            <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:0.35rem;">SELECT ELIGIBLE WORKER:</label>
+            <select id="assignWorkerSelect" class="eco-input" style="width:100%; box-sizing:border-box; padding:8px 12px;" required>
+              <!-- Filled with registered workers -->
+            </select>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1rem;">
+            <div>
+              <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:0.35rem;">ASSIGNMENT PRIORITY:</label>
+              <select id="assignPriority" class="eco-input" style="width:100%; box-sizing:border-box; padding:8px 12px;">
+                <option value="Critical">🔴 Critical Emergency</option>
+                <option value="High" selected>🟠 High Priority</option>
+                <option value="Medium">🔵 Medium Priority</option>
+                <option value="Low">🟢 Low Priority</option>
+              </select>
+            </div>
+            <div>
+              <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:0.35rem;">EXPECTED COMPLETION DATE:</label>
+              <input type="date" id="assignTargetDate" class="eco-input" style="width:100%; box-sizing:border-box; padding:7px 12px;"/>
+            </div>
+          </div>
+
+          <div style="margin-bottom:1.5rem;">
+            <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:0.35rem;">MUNICIPAL WORK INSTRUCTIONS:</label>
+            <textarea id="assignInstructions" class="eco-input" rows="4" style="width:100%; box-sizing:border-box;" placeholder="Specific instructions for worker: containment measures, required machinery, safety gear, cleanup protocol..."></textarea>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+            <button type="button" class="btn btn-secondary" onclick="closeAssignModal()">Cancel</button>
+            <button type="submit" id="assignSubmitBtn" class="btn btn-primary" style="background:#16845B;">Confirm Assignment &amp; Dispatch</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== VERIFY COMPLETION EVIDENCE MODAL ===== -->
+  <div class="modal-overlay" id="verifyEvidenceModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 style="margin:0; font-size:1.15rem; color:var(--text-primary);">
+          🔍 Review Completion Evidence &amp; Verify Resolution
+        </h3>
+        <button class="modal-close-btn" onclick="closeVerifyModal()" style="background:transparent; border:none; color:var(--text-muted); font-size:1.2rem; cursor:pointer;"><i class="fas fa-times"></i></button>
+      </div>
+      <div class="modal-main" id="verifyModalBody">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let authorityEmail = '';
+    let authorityName = '';
+    let authorityOrg = '';
+    let registeredWorkersCache = [];
+    let authorityLeafletMap = null;
+
+    const CAT_META = {
+      waste_dumping: { label: 'Waste Dumping', icon: '🗑️' },
+      water_pollution: { label: 'Water Pollution', icon: '💧' },
+      air_pollution: { label: 'Air Pollution', icon: '🌫️' },
+      deforestation: { label: 'Deforestation', icon: '🌳' },
+      noise_pollution: { label: 'Noise Pollution', icon: '🔊' },
+      soil_contamination: { label: 'Soil Contamination', icon: '🌍' },
+      wildlife_harm: { label: 'Wildlife Harm', icon: '🦅' },
+      other: { label: 'Hazard', icon: '⚠️' }
+    };
+
+    function escapeHtml(s) {
+      if (!s) return '';
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    window.onload = async () => {
+      authorityEmail = localStorage.getItem('userEmail') || '';
+      const role = localStorage.getItem('userRole');
+
+      if (!authorityEmail) {
+        window.location.replace('signin.html');
+        return;
+      }
+      if (role !== 'authority') {
+        alert('Unauthorized access. This dashboard is restricted to Municipal Authorities.');
+        if (role === 'worker') window.location.replace('worker.html');
+        else if (role === 'ewaste_handler') window.location.replace('ewaste.html');
+        else window.location.replace('main.html');
+        return;
+      }
+
+      authorityName = localStorage.getItem('userFullname') || 'Commissioner';
+      authorityOrg = localStorage.getItem('userOrganization') || 'Municipal Authority Oversight';
+
+      document.getElementById('authHeaderName').innerHTML = `
+        <i class="fas fa-landmark"></i> ${escapeHtml(authorityName)} <span style="font-weight:400; opacity:0.8;">(${escapeHtml(authorityOrg)})</span>
+      `;
+
+      const theme = localStorage.getItem('ecoTheme');
+      if (theme === 'light') document.body.classList.add('light');
+
+      await loadAuthorityOverview();
+      await fetchRegisteredWorkers();
+    };
+
+    function switchAuthTab(tab, el, filterVal) {
+      if (el) {
+        document.querySelectorAll('.eco-sidebar .sidebar-link').forEach(l => l.classList.remove('active'));
+        el.classList.add('active');
+      }
+      document.querySelectorAll('.view-panel').forEach(p => p.classList.remove('active'));
+
+      if (tab === 'overview') {
+        document.getElementById('viewOverview').classList.add('active');
+        loadAuthorityOverview();
+      } else if (tab === 'queue') {
+        document.getElementById('viewQueue').classList.add('active');
+        if (filterVal) document.getElementById('authQueueStatus').value = filterVal;
+        loadAuthorityQueue();
+      } else if (tab === 'workers') {
+        document.getElementById('viewWorkers').classList.add('active');
+        renderWorkersTable();
+      } else if (tab === 'map') {
+        document.getElementById('viewMap').classList.add('active');
+        setTimeout(initAuthorityMap, 200);
+      } else if (tab === 'csv-hub') {
+        document.getElementById('viewCsvHub').classList.add('active');
+      }
+    }
+
+    function updateFileName(input, targetId) {
+      const target = document.getElementById(targetId);
+      if (input.files && input.files[0]) {
+        target.innerHTML = `<strong>Selected:</strong> ${escapeHtml(input.files[0].name)} (${(input.files[0].size / 1024).toFixed(1)} KB)`;
+      } else {
+        target.textContent = 'No file chosen';
+      }
+    }
+
+    async function submitReportsCsv() {
+      const input = document.getElementById('csvReportsFileInput');
+      const statusDiv = document.getElementById('csvReportsStatus');
+      const btn = document.getElementById('btnSubmitReportsCsv');
+      if (!input.files || !input.files[0]) {
+        alert('Please choose a .csv file first.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Ingesting...';
+      statusDiv.style.display = 'block';
+      statusDiv.style.background = 'rgba(59,130,246,0.1)';
+      statusDiv.style.color = '#60a5fa';
+      statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Uploading & parsing CSV file...';
+
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+      formData.append('userEmail', authorityEmail);
+
+      try {
+        const res = await fetch('/api/csv/upload-reports', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusDiv.style.background = 'rgba(34,197,94,0.1)';
+          statusDiv.style.color = '#4ade80';
+          statusDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}`;
+          input.value = '';
+          document.getElementById('csvReportsFileName').textContent = 'No file chosen';
+          loadAuthorityOverview();
+        } else {
+          statusDiv.style.background = 'rgba(239,68,68,0.1)';
+          statusDiv.style.color = '#f87171';
+          statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${data.message}`;
+        }
+      } catch (err) {
+        statusDiv.style.background = 'rgba(239,68,68,0.1)';
+        statusDiv.style.color = '#f87171';
+        statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> Upload failed: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-upload"></i> Upload &amp; Ingest';
+      }
+    }
+
+    async function submitWorkersCsv() {
+      const input = document.getElementById('csvWorkersFileInput');
+      const statusDiv = document.getElementById('csvWorkersStatus');
+      const btn = document.getElementById('btnSubmitWorkersCsv');
+      if (!input.files || !input.files[0]) {
+        alert('Please choose a .csv file first.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing...';
+      statusDiv.style.display = 'block';
+      statusDiv.style.background = 'rgba(59,130,246,0.1)';
+      statusDiv.style.color = '#60a5fa';
+      statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing worker squads...';
+
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+
+      try {
+        const res = await fetch('/api/csv/upload-workers', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusDiv.style.background = 'rgba(34,197,94,0.1)';
+          statusDiv.style.color = '#4ade80';
+          statusDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}`;
+          input.value = '';
+          document.getElementById('csvWorkersFileName').textContent = 'No file chosen';
+          fetchRegisteredWorkers();
+        } else {
+          statusDiv.style.background = 'rgba(239,68,68,0.1)';
+          statusDiv.style.color = '#f87171';
+          statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${data.message}`;
+        }
+      } catch (err) {
+        statusDiv.style.background = 'rgba(239,68,68,0.1)';
+        statusDiv.style.color = '#f87171';
+        statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> Import failed: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-upload"></i> Import Squads';
+      }
+    }
+
+    async function submitHandlersCsv() {
+      const input = document.getElementById('csvHandlersFileInput');
+      const statusDiv = document.getElementById('csvHandlersStatus');
+      const btn = document.getElementById('btnSubmitHandlersCsv');
+      if (!input.files || !input.files[0]) {
+        alert('Please choose a .csv file first.');
+        return;
+      }
+
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing...';
+      statusDiv.style.display = 'block';
+      statusDiv.style.background = 'rgba(59,130,246,0.1)';
+      statusDiv.style.color = '#60a5fa';
+      statusDiv.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Importing recycler partners...';
+
+      const formData = new FormData();
+      formData.append('file', input.files[0]);
+
+      try {
+        const res = await fetch('/api/csv/upload-handlers', {
+          method: 'POST',
+          body: formData
+        });
+        const data = await res.json();
+        if (data.success) {
+          statusDiv.style.background = 'rgba(34,197,94,0.1)';
+          statusDiv.style.color = '#4ade80';
+          statusDiv.innerHTML = `<i class="fas fa-check-circle"></i> ${data.message}`;
+          input.value = '';
+          document.getElementById('csvHandlersFileName').textContent = 'No file chosen';
+        } else {
+          statusDiv.style.background = 'rgba(239,68,68,0.1)';
+          statusDiv.style.color = '#f87171';
+          statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> ${data.message}`;
+        }
+      } catch (err) {
+        statusDiv.style.background = 'rgba(239,68,68,0.1)';
+        statusDiv.style.color = '#f87171';
+        statusDiv.innerHTML = `<i class="fas fa-exclamation-circle"></i> Import failed: ${err.message}`;
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-upload"></i> Import Handlers';
+      }
+    }
+
+    function exportReportsCSV(escalatedOnly = false) {
+      const url = escalatedOnly ? '/api/csv/export-reports?escalated=true' : '/api/csv/export-reports';
+      window.location.href = url;
+    }
+
+    function exportEwasteCSV() {
+      window.location.href = '/api/csv/export-ewaste';
+    }
+
+    async function loadAuthorityOverview() {
+      try {
+        const res = await fetch(`/api/authority/overview?authorityEmail=${encodeURIComponent(authorityEmail)}`);
+        const stats = await res.json();
+
+        document.getElementById('authStatTotal').textContent = stats.totalReports || 0;
+        document.getElementById('authStatEscalated').textContent = stats.escalatedReports || 0;
+        document.getElementById('authStatUnassigned').textContent = stats.unassignedEscalated || 0;
+        document.getElementById('authStatProgress').textContent = stats.inProgressReports || 0;
+        document.getElementById('authStatVerify').textContent = stats.awaitingVerification || 0;
+        document.getElementById('authStatResolved').textContent = stats.resolvedReports || 0;
+
+        // Load preview of urgent unassigned / awaiting verification
+        const qRes = await fetch(`/api/authority/escalated-queue?authorityEmail=${encodeURIComponent(authorityEmail)}&status=all`);
+        const items = await qRes.json();
+        renderOverviewUrgent(items);
+      } catch (err) {
+        console.error("Overview error:", err);
+      }
+    }
+
+    function renderOverviewUrgent(items) {
+      const container = document.getElementById('overviewEscalatedList');
+      if (!items || items.length === 0) {
+        container.innerHTML = `<div style="padding:2rem; text-align:center; color:var(--text-muted);">No reports have crossed the >10 votes escalation threshold yet.</div>`;
+        return;
+      }
+      const slice = items.slice(0, 4);
+      container.innerHTML = slice.map(item => createQueueCardHtml(item)).join('');
+    }
+
+    async function loadAuthorityQueue() {
+      const status = document.getElementById('authQueueStatus').value;
+      const category = document.getElementById('authQueueCategory').value;
+      const priorityEl = document.getElementById('authQueuePriority');
+      const priority = priorityEl ? priorityEl.value : 'all';
+      const container = document.getElementById('fullQueueList');
+
+      container.innerHTML = `<div style="padding:2rem; text-align:center;"><i class="fas fa-spinner fa-spin"></i> Loading escalated reports...</div>`;
+
+      try {
+        let url = `/api/authority/escalated-queue?authorityEmail=${encodeURIComponent(authorityEmail)}&status=${status}`;
+        if (category && category !== 'all') url += `&category=${category}`;
+        if (priority && priority !== 'all') url += `&priority=${priority}`;
+
+        const res = await fetch(url);
+        const reports = await res.json();
+
+        if (reports.length === 0) {
+          container.innerHTML = `<div style="padding:3rem; text-align:center; color:var(--text-muted);">No escalated complaints match the filter.</div>`;
+          return;
+        }
+
+        container.innerHTML = reports.map(r => createQueueCardHtml(r)).join('');
+      } catch (e) {
+        container.innerHTML = `<div class="error">Failed to load escalated reports queue.</div>`;
+      }
+    }
+
+    function createQueueCardHtml(r) {
+      const cat = CAT_META[r.category] || CAT_META.other;
+      const hasWorker = Boolean(r.assignedTo);
+      const workerStatus = r.workerStatus || 'assigned';
+      const CAT_IMGS = { water_pollution: '/uploads/water-pollution-river.jpg', air_pollution: '/uploads/air-pollution-smog.jpg', waste_dumping: '/uploads/waste-dumping-road.jpg', soil_contamination: '/uploads/soil-contamination.jpg', deforestation: '/uploads/deforestation-urban.jpg', noise_pollution: '/uploads/noise-pollution-site.jpg', wildlife_harm: '/uploads/water-pollution-river.jpg', other: '/uploads/waste-dumping-road.jpg' };
+      const photoSrc = (r.image && r.image !== 'evidence-default.jpg' && r.image !== 'air-pollution.jpg') ? (r.image.startsWith('http') ? r.image : `/uploads/${r.image}`) : (CAT_IMGS[r.category] || '/uploads/waste-dumping-road.jpg');
+
+      const priority = (r.assignmentPriority || (r.votes >= 25 ? 'Critical' : (r.votes >= 15 ? 'High' : 'Medium')));
+      const pColorMap = {
+        'critical': { bg: 'rgba(239,68,68,0.2)', color: '#f87171', border: 'rgba(239,68,68,0.45)', icon: '🔴' },
+        'high': { bg: 'rgba(245,158,11,0.2)', color: '#fbbf24', border: 'rgba(245,158,11,0.45)', icon: '🟠' },
+        'medium': { bg: 'rgba(59,130,246,0.2)', color: '#60a5fa', border: 'rgba(59,130,246,0.45)', icon: '🟡' },
+        'low': { bg: 'rgba(100,116,139,0.2)', color: '#94a3b8', border: 'rgba(100,116,139,0.45)', icon: '🟢' }
+      };
+      const pStyle = pColorMap[priority.toLowerCase()] || pColorMap.medium;
+
+      return `
+        <article class="queue-card">
+          <div class="queue-header">
+            <div style="display:flex; align-items:center; gap:0.6rem; flex-wrap:wrap;">
+              <span style="font-size:1.15rem;">${cat.icon}</span>
+              <strong style="font-size:0.9rem;">${cat.label}</strong>
+              <span style="background:${pStyle.bg}; color:${pStyle.color}; border:1px solid ${pStyle.border}; border-radius:999px; padding:2px 10px; font-size:0.75rem; font-weight:700; text-transform:uppercase;">
+                ${pStyle.icon} ${escapeHtml(priority)} Priority
+              </span>
+              <span style="background:rgba(245,158,11,0.2); color:#fbbf24; border:1px solid rgba(245,158,11,0.4); border-radius:999px; padding:2px 8px; font-size:0.75rem; font-weight:700;">
+                ⚡ ${r.votes} Citizen Upvotes
+              </span>
+              <span style="font-size:0.75rem; color:var(--text-muted); font-family:monospace;">#REP-${String(r._id).substring(0,8)}</span>
+            </div>
+            <div>
+              ${hasWorker
+                ? `<span style="font-size:0.75rem; font-weight:700; color:#60a5fa; background:rgba(59,130,246,0.15); border:1px solid rgba(59,130,246,0.3); padding:3px 10px; border-radius:999px;">
+                    Assigned: ${escapeHtml(r.assignedWorkerName || r.assignedTo)} (${workerStatus.toUpperCase()})
+                   </span>`
+                : `<span style="font-size:0.75rem; font-weight:700; color:#f87171; background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.3); padding:3px 10px; border-radius:999px;">
+                    ⚠️ UNASSIGNED ESCALATION
+                   </span>`
+              }
+            </div>
+          </div>
+
+          <div class="queue-body">
+            <div>
+              ${photoSrc
+                ? `<img src="${photoSrc}" class="queue-thumb"/>`
+                : `<div class="queue-thumb" style="display:flex; align-items:center; justify-content:center; color:var(--text-muted);"><i class="fas fa-camera"></i></div>`
+              }
+            </div>
+
+            <div>
+              <h3 style="margin:0 0 0.35rem 0; font-size:1.1rem; color:var(--text-primary);">${escapeHtml(r.title)}</h3>
+              <p style="margin:0 0 0.75rem 0; font-size:0.85rem; color:var(--text-secondary); line-height:1.4;">${escapeHtml(r.description)}</p>
+
+              <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.75rem;">
+                <i class="fas fa-map-marker-alt"></i> ${escapeHtml(r.locationAddress || (r.locality + ', ' + r.city))}
+              </div>
+
+              <div style="display:flex; justify-content:flex-end; gap:0.6rem; flex-wrap:wrap;">
+                ${workerStatus === 'awaiting_verification' ? `
+                  <button class="btn btn-primary" onclick="openVerifyModal('${r._id}')" style="background:#10b981; padding:6px 14px; font-size:0.82rem;">
+                    <i class="fas fa-check-double"></i> Review Evidence &amp; Verify
+                  </button>
+                ` : ''}
+
+                <button class="btn btn-primary" onclick="openAssignModal('${r._id}', '${escapeHtml(r.title)}', '${escapeHtml(r.locality || r.city)}')" style="padding:6px 14px; font-size:0.82rem;">
+                  <i class="fas fa-user-plus"></i> ${hasWorker ? 'Reassign / Update Worker' : 'Assign Field Worker'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    async function fetchRegisteredWorkers() {
+      try {
+        const res = await fetch(`/api/authority/workers?authorityEmail=${encodeURIComponent(authorityEmail)}`);
+        registeredWorkersCache = await res.json();
+      } catch (e) {}
+    }
+
+    function renderWorkersTable() {
+      const tbody = document.getElementById('workersTableBody');
+      if (registeredWorkersCache.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">No workers registered yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = registeredWorkersCache.map(w => `
+        <tr>
+          <td><strong>${escapeHtml(w.fullname)}</strong></td>
+          <td>${escapeHtml(w.organization || 'Solid Waste Division')}</td>
+          <td>${escapeHtml(w.email)}</td>
+          <td><span style="color:#60a5fa; font-weight:700;">${w.activeTasks || 0} active</span></td>
+          <td><span style="color:#34d399; font-weight:700;">${w.completedTasks || 0} completed</span></td>
+          <td><span style="color:#fbbf24; font-weight:700;">${w.ecoPoints || 0} PTS</span></td>
+        </tr>
+      `).join('');
+    }
+
+    // --- Assignment Modal ---
+    function openAssignModal(reportId, title, location) {
+      document.getElementById('assignReportId').value = reportId;
+      document.getElementById('assignReportTitle').textContent = title;
+      document.getElementById('assignReportLocation').textContent = location;
+
+      const select = document.getElementById('assignWorkerSelect');
+      select.innerHTML = registeredWorkersCache.map(w => `
+        <option value="${w.email}">${escapeHtml(w.fullname)} — ${escapeHtml(w.organization || 'Field Squad')} (${w.activeTasks || 0} active tasks)</option>
+      `).join('');
+
+      document.getElementById('assignModal').classList.add('active');
+    }
+
+    function closeAssignModal() {
+      document.getElementById('assignModal').classList.remove('active');
+    }
+
+    async function submitWorkerAssignment(e) {
+      e.preventDefault();
+      const reportId = document.getElementById('assignReportId').value;
+      const targetWorkerEmail = document.getElementById('assignWorkerSelect').value;
+      const priority = document.getElementById('assignPriority').value;
+      const expectedCompletionDate = document.getElementById('assignTargetDate').value;
+      const instructions = document.getElementById('assignInstructions').value;
+
+      const btn = document.getElementById('assignSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'Assigning...';
+
+      try {
+        const res = await fetch('/api/authority/assign', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            authorityEmail,
+            reportId,
+            targetWorkerEmail,
+            priority,
+            expectedCompletionDate,
+            instructions
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Assignment failed');
+
+        alert('✅ ' + data.message);
+        closeAssignModal();
+        loadAuthorityOverview();
+        loadAuthorityQueue();
+        fetchRegisteredWorkers();
+      } catch (err) {
+        alert('Assignment error: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Confirm Assignment & Dispatch';
+      }
+    }
+
+    // --- Verify Completion Evidence Modal ---
+    async function openVerifyModal(reportId) {
+      const modal = document.getElementById('verifyEvidenceModal');
+      const body = document.getElementById('verifyModalBody');
+      body.innerHTML = `<div style="text-align:center; padding:2rem;"><i class="fas fa-spinner fa-spin"></i> Loading dossier...</div>`;
+      modal.classList.add('active');
+
+      try {
+        const res = await fetch(`/api/worker/task/${reportId}?authorityEmail=${encodeURIComponent(authorityEmail)}`);
+        const rep = await res.json();
+
+        const evidence = rep.completionEvidence || {};
+        const evidenceImg = (evidence.evidencePhotos && evidence.evidencePhotos.length > 0) ? evidence.evidencePhotos[0] : '';
+        const CAT_IMGS2 = { water_pollution: '/uploads/water-pollution-river.jpg', air_pollution: '/uploads/air-pollution-smog.jpg', waste_dumping: '/uploads/waste-dumping-road.jpg', soil_contamination: '/uploads/soil-contamination.jpg', deforestation: '/uploads/deforestation-urban.jpg', noise_pollution: '/uploads/noise-pollution-site.jpg', wildlife_harm: '/uploads/water-pollution-river.jpg', other: '/uploads/waste-dumping-road.jpg' };
+        const citizenImg = (rep.image && rep.image !== 'evidence-default.jpg' && rep.image !== 'air-pollution.jpg') ? (rep.image.startsWith('http') ? rep.image : `/uploads/${rep.image}`) : (CAT_IMGS2[rep.category] || '/uploads/waste-dumping-road.jpg');
+
+        body.innerHTML = `
+          <div style="margin-bottom:1rem;">
+            <h3 style="margin:0 0 4px 0;">${escapeHtml(rep.title)}</h3>
+            <p style="margin:0; font-size:0.85rem; color:var(--text-secondary);">${escapeHtml(rep.locationAddress || rep.locality)}</p>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:1.25rem;">
+            <div>
+              <strong style="font-size:0.8rem; color:var(--text-muted); display:block; margin-bottom:4px;">BEFORE: Citizen Report Photo</strong>
+              ${citizenImg ? `<img src="${citizenImg}" style="width:100%; height:180px; object-fit:cover; border-radius:8px; border:1px solid var(--border-color);"/>` : `<div style="height:180px; background:var(--bg-surface); border-radius:8px; display:flex; align-items:center; justify-content:center;">No photo</div>`}
+            </div>
+            <div>
+              <strong style="font-size:0.8rem; color:#34d399; display:block; margin-bottom:4px;">AFTER: Worker Completion Evidence</strong>
+              ${evidenceImg ? `<img src="/uploads/${evidenceImg}" style="width:100%; height:180px; object-fit:cover; border-radius:8px; border:1px solid #10b981;"/>` : `<div style="height:180px; background:var(--bg-surface); border-radius:8px; display:flex; align-items:center; justify-content:center; color:#34d399;"><i class="fas fa-check-circle fa-2x"></i></div>`}
+            </div>
+          </div>
+
+          <div style="background:var(--bg-surface); padding:1rem; border-radius:8px; border:1px solid var(--border-color); margin-bottom:1rem;">
+            <div style="font-size:0.75rem; color:#34d399; font-weight:700; text-transform:uppercase;">WORKER COMPLETION DOSSIER</div>
+            <div style="font-size:0.88rem; margin-top:4px;"><strong>Worker:</strong> ${escapeHtml(rep.assignedWorkerName)} (${escapeHtml(rep.assignedWorkerOrg)})</div>
+            <div style="font-size:0.88rem; margin-top:4px;"><strong>Notes:</strong> ${escapeHtml(evidence.notes || evidence.summary || 'Work complete.')}</div>
+          </div>
+
+          <div style="margin-bottom:1.25rem;">
+            <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:4px;">AUTHORITY REVIEW REMARKS / FEEDBACK:</label>
+            <textarea id="verifyFeedbackInput" class="eco-input" rows="3" style="width:100%; box-sizing:border-box;" placeholder="Optional inspection remarks or rework instructions if returning task..."></textarea>
+          </div>
+
+          <div style="display:flex; justify-content:flex-end; gap:0.75rem;">
+            <button class="btn btn-secondary" onclick="closeVerifyModal()">Close</button>
+            <button class="btn btn-secondary" onclick="recordVerifyDecision('${rep._id}', 'returned_for_work')" style="background:rgba(239,68,68,0.2); border-color:#ef4444; color:#f87171;">
+              <i class="fas fa-undo"></i> Return for Additional Work
+            </button>
+            <button class="btn btn-primary" onclick="recordVerifyDecision('${rep._id}', 'approved')" style="background:#10b981;">
+              <i class="fas fa-award"></i> Approve &amp; Resolve Complaint
+            </button>
+          </div>
+        `;
+      } catch (e) {
+        body.innerHTML = `<div class="error">Failed to load verification dossier.</div>`;
+      }
+    }
+
+    function closeVerifyModal() {
+      document.getElementById('verifyEvidenceModal').classList.remove('active');
+    }
+
+    async function recordVerifyDecision(reportId, decision) {
+      const feedback = document.getElementById('verifyFeedbackInput').value;
+      try {
+        const res = await fetch('/api/authority/verify-resolution', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            authorityEmail,
+            reportId,
+            decision,
+            feedback
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Verification update failed');
+
+        alert('✅ Decision recorded: ' + decision);
+        closeVerifyModal();
+        loadAuthorityOverview();
+        loadAuthorityQueue();
+      } catch (err) {
+        alert('Verification error: ' + err.message);
+      }
+    }
+
+    // --- Map View ---
+    async function initAuthorityMap() {
+      if (authorityLeafletMap) {
+        authorityLeafletMap.invalidateSize();
+        return;
+      }
+      authorityLeafletMap = L.map('authorityMap').setView([18.5204, 73.8567], 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '© OpenStreetMap contributors'
+      }).addTo(authorityLeafletMap);
+
+      try {
+        const res = await fetch(`/api/authority/escalated-queue?authorityEmail=${encodeURIComponent(authorityEmail)}&status=all`);
+        const reports = await res.json();
+        const bounds = [];
+        reports.forEach(r => {
+          const lat = r.issueLatitude || r.latitude || 18.5204;
+          const lng = r.issueLongitude || r.longitude || 73.8567;
+          bounds.push([lat, lng]);
+
+          L.marker([lat, lng]).addTo(authorityLeafletMap)
+            .bindPopup(`
+              <div style="font-family:'Inter',sans-serif; min-width:180px;">
+                <strong>${escapeHtml(r.title)}</strong><br>
+                ⚡ ${r.votes} Votes<br>
+                <span style="font-size:0.75rem;">Status: ${r.status} (${r.workerStatus || 'assigned'})</span><br>
+                Worker: ${escapeHtml(r.assignedWorkerName || 'Unassigned')}
+              </div>
+            `);
+        });
+
+        if (bounds.length > 0) authorityLeafletMap.fitBounds(bounds, { padding: [40, 40] });
+      } catch (e) {}
+    }
+
+    function toggleDark(e) {
+      if (e) e.preventDefault();
+      document.body.classList.toggle('light');
+      localStorage.setItem('ecoTheme', document.body.classList.contains('light') ? 'light' : 'dark');
+    }
+
+    function logout(e) {
+      if (e) e.preventDefault();
+      if (!confirm('Are you sure you want to log out from Municipal Authority session?')) return;
+      ['userEmail','userFullname','userRole','userOrganization','loginTime','handlerType','serviceAreas'].forEach(k => localStorage.removeItem(k));
+      window.location.href = 'index.html';
+    }
+  </script>
+</body>
+</html>
