@@ -186,6 +186,7 @@
     <a href="ewaste.html" class="sidebar-link ewaste-link"><span class="link-icon">♻️</span> <span>E-Waste Disposal</span></a>
     <a href="community.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-comments"></i></span> <span>Community Chat</span></a>
     <a href="fund-requests.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> <span>Remediation Funds</span></a>
+    <a href="regional-analytics.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-chart-pie"></i></span> <span>Regional Analytics</span></a>
 
     <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
     <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> <span>Profile</span></a>
@@ -314,9 +315,10 @@
 
   <script>
     document.addEventListener("DOMContentLoaded", async () => {
-      // Check auth
-      const currentUserEmail = localStorage.getItem("userEmail") || "citizen@ecovoice.org";
-      const currentUserName = localStorage.getItem("userName") || "Aarav Sharma";
+      // Check auth — redirect if not logged in
+      const currentUserEmail = localStorage.getItem("userEmail");
+      if (!currentUserEmail) { window.location.href = "signin.html"; return; }
+      const currentUserName = localStorage.getItem("userFullname") || localStorage.getItem("userName") || "Eco Citizen";
       const currentUserRole = localStorage.getItem("userRole") || "citizen";
 
       document.getElementById("userName").textContent = currentUserName;

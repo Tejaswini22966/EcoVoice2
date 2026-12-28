@@ -4,68 +4,159 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
   <title>Map View – EcoVoice</title>
-  <meta name="description" content="View all environmental reports on an interactive map. Identify pollution hotspots across India."/>
+  <meta name="description" content="View all environmental reports on an interactive map. Clusters resolve on zoom. Click any marker for details and photo."/>
   <link rel="stylesheet" href="css/style.css"/>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <!-- Leaflet MarkerCluster plugin -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css"/>
   <style>
+    /* ── Map fills the available height ── */
     #map {
       height: calc(100vh - var(--header-height) - 7rem);
       border-radius: var(--border-radius-lg);
       border: 1px solid var(--border-color);
       box-shadow: var(--shadow-md);
-      min-height: 400px;
+      min-height: 420px;
+    }
+
+    /* ── Cluster marker overrides ── */
+    .marker-cluster-small,
+    .marker-cluster-medium,
+    .marker-cluster-large {
+      background-clip: padding-box;
+    }
+    .marker-cluster-small  { background-color: rgba(239,68,68,0.25); }
+    .marker-cluster-small div  { background-color: rgba(239,68,68,0.85); color:#fff; font-weight:700; font-size:0.85rem; }
+    .marker-cluster-medium { background-color: rgba(245,158,11,0.25); }
+    .marker-cluster-medium div { background-color: rgba(245,158,11,0.9); color:#fff; font-weight:700; font-size:0.9rem; }
+    .marker-cluster-large  { background-color: rgba(249,115,22,0.25); }
+    .marker-cluster-large div  { background-color: rgba(249,115,22,0.95); color:#fff; font-weight:800; font-size:1rem; }
+
+    /* ── Rich popup styling ── */
+    .leaflet-popup-content-wrapper {
+      padding: 0 !important;
+      border-radius: 14px !important;
+      overflow: hidden;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3) !important;
+      border: 1px solid rgba(34,197,94,0.25) !important;
+    }
+    .leaflet-popup-content { margin: 0 !important; width: 260px !important; }
+    .leaflet-popup-tip-container { display: none; }
+
+    .eco-popup-img {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      display: block;
+      background: #0f172a;
+    }
+    .eco-popup-body {
+      padding: 12px 14px 14px;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .eco-popup-category {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #94a3b8;
+      margin-bottom: 6px;
+    }
+    .eco-popup-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #f1f5f9;
+      line-height: 1.35;
+      margin-bottom: 8px;
+    }
+    .eco-popup-location {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: #94a3b8;
+      margin-bottom: 4px;
+      line-height: 1.4;
+    }
+    .eco-popup-location i { color: #22c55e; margin-top: 1px; flex-shrink: 0; }
+    .eco-popup-coords {
+      font-size: 0.7rem;
+      color: #64748b;
+      font-family: monospace;
+      background: rgba(255,255,255,0.05);
+      padding: 3px 7px;
+      border-radius: 5px;
+      display: inline-block;
+      margin-bottom: 8px;
+    }
+    .eco-popup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 8px;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .eco-popup-status {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .eco-popup-votes {
+      font-size: 0.75rem;
+      color: #94a3b8;
+    }
+    .eco-popup-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #22c55e;
+      text-decoration: none;
+    }
+    .eco-popup-link:hover { color: #4ade80; }
+    .eco-popup-escalated {
+      font-size: 0.72rem;
+      color: #fbbf24;
+      font-weight: 700;
+      margin-bottom: 6px;
     }
 
     /* ── Search Bar ── */
     .map-search-wrapper {
-      position: relative;
-      flex: 1;
-      max-width: 420px;
+      position: relative; flex: 1; max-width: 420px;
     }
     #mapSearchInput {
-      padding-left: 38px;
-      padding-right: 36px;
-      font-size: 0.875rem;
-      width: 100%;
+      padding-left: 38px; padding-right: 36px;
+      font-size: 0.875rem; width: 100%;
     }
     .search-icon {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      color: var(--text-muted);
-      pointer-events: none;
+      position: absolute; left: 12px; top: 50%;
+      transform: translateY(-50%); color: var(--text-muted); pointer-events: none;
     }
     .search-clear {
-      position: absolute;
-      right: 10px;
-      top: 50%;
-      transform: translateY(-50%);
-      cursor: pointer;
-      color: var(--text-muted);
-      font-size: 0.8rem;
-      display: none;
-      background: none;
-      border: none;
-      padding: 2px 4px;
-      border-radius: 4px;
-      transition: color 0.2s;
+      position: absolute; right: 10px; top: 50%;
+      transform: translateY(-50%); cursor: pointer;
+      color: var(--text-muted); font-size: 0.8rem;
+      display: none; background: none; border: none;
+      padding: 2px 4px; border-radius: 4px; transition: color 0.2s;
     }
     .search-clear:hover { color: var(--text-primary); }
-
-    /* ── Autocomplete Dropdown ── */
     #searchDropdown {
-      position: absolute;
-      top: calc(100% + 6px);
-      left: 0; right: 0;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--border-radius);
-      box-shadow: var(--shadow-lg);
-      z-index: 9999;
-      overflow: hidden;
-      display: none;
+      position: absolute; top: calc(100% + 6px); left: 0; right: 0;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: var(--border-radius); box-shadow: var(--shadow-lg);
+      z-index: 9999; overflow: hidden; display: none;
       animation: dropdownIn 0.15s ease;
     }
     @keyframes dropdownIn {
@@ -73,92 +164,61 @@
       to   { opacity: 1; transform: translateY(0); }
     }
     .dropdown-item {
-      display: flex;
-      align-items: flex-start;
-      gap: 0.65rem;
-      padding: 0.7rem 1rem;
-      cursor: pointer;
-      border-bottom: 1px solid var(--border-color);
-      transition: background 0.15s;
+      display: flex; align-items: flex-start; gap: 0.65rem;
+      padding: 0.7rem 1rem; cursor: pointer;
+      border-bottom: 1px solid var(--border-color); transition: background 0.15s;
     }
     .dropdown-item:last-child { border-bottom: none; }
     .dropdown-item:hover, .dropdown-item.focused { background: var(--bg-hover); }
-    .dropdown-item .di-icon {
-      font-size: 1rem;
-      margin-top: 2px;
-      flex-shrink: 0;
-    }
-    .dropdown-item .di-name {
-      font-size: 0.875rem;
-      font-weight: 600;
-      color: var(--text-primary);
-      line-height: 1.2;
-    }
-    .dropdown-item .di-detail {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      margin-top: 2px;
-    }
+    .dropdown-item .di-icon { font-size: 1rem; margin-top: 2px; flex-shrink: 0; }
+    .dropdown-item .di-name { font-size: 0.875rem; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
+    .dropdown-item .di-detail { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
     .dropdown-loading, .dropdown-empty {
-      padding: 0.8rem 1rem;
-      font-size: 0.85rem;
-      color: var(--text-muted);
-      text-align: center;
+      padding: 0.8rem 1rem; font-size: 0.85rem; color: var(--text-muted); text-align: center;
     }
 
     /* ── Map Stats Bar ── */
     .map-stats-bar {
-      display: flex;
-      gap: 0.75rem;
-      flex-wrap: wrap;
-      margin-bottom: 0.75rem;
+      display: flex; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.75rem;
     }
     .map-stat {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: 20px;
-      padding: 0.3rem 0.85rem;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--text-secondary);
+      display: flex; align-items: center; gap: 0.4rem;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: 20px; padding: 0.3rem 0.85rem;
+      font-size: 0.78rem; font-weight: 600; color: var(--text-secondary);
     }
-    .map-stat .stat-dot {
-      width: 9px; height: 9px; border-radius: 50%;
-    }
+    .map-stat .stat-dot { width: 9px; height: 9px; border-radius: 50%; }
 
     /* ── Legend ── */
     .map-legend {
-      position: absolute;
-      bottom: 2rem; right: 2rem;
-      background: var(--bg-card);
-      border: 1px solid var(--border-color);
-      border-radius: var(--border-radius);
-      padding: 1rem;
-      z-index: 1000;
-      box-shadow: var(--shadow-md);
-      min-width: 170px;
+      position: absolute; bottom: 2rem; right: 2rem;
+      background: var(--bg-card); border: 1px solid var(--border-color);
+      border-radius: var(--border-radius); padding: 1rem;
+      z-index: 1000; box-shadow: var(--shadow-md); min-width: 185px;
     }
     .legend-title {
-      font-size: 0.78rem;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-muted);
-      margin-bottom: 0.65rem;
+      font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 0.65rem;
     }
     .legend-item {
       display: flex; align-items: center; gap: 0.5rem;
-      font-size: 0.8rem; margin-bottom: 0.4rem;
-      color: var(--text-secondary);
+      font-size: 0.8rem; margin-bottom: 0.4rem; color: var(--text-secondary);
     }
     .legend-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .legend-cluster-example {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 24px; height: 24px; border-radius: 50%;
+      background: rgba(239,68,68,0.85); color: #fff;
+      font-size: 0.7rem; font-weight: 800; flex-shrink: 0;
+    }
 
-    /* ── Locate Me btn ── */
-    #locateMeBtn {
-      white-space: nowrap;
+    /* ── Zoom hint toast ── */
+    #zoomHint {
+      position: absolute; top: 1rem; left: 50%; transform: translateX(-50%);
+      background: rgba(15,23,42,0.92); border: 1px solid rgba(34,197,94,0.4);
+      color: #e2e8f0; padding: 7px 18px; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 600; z-index: 1001;
+      pointer-events: none; transition: opacity 0.5s;
     }
   </style>
 </head>
@@ -176,13 +236,12 @@
   <aside class="eco-sidebar">
     <div class="sidebar-section-label">Navigation</div>
     <a href="main.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-home"></i></span> Home</a>
-
-    <div class="sidebar-section-label" style="margin-top:0.5rem;">Create & Act</div>
+    <div class="sidebar-section-label" style="margin-top:0.5rem;">Create &amp; Act</div>
     <a href="create.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-plus-circle"></i></span> Report Issue</a>
     <a href="ewaste.html" class="sidebar-link ewaste-link"><span class="link-icon">♻️</span> E-Waste Disposal</a>
     <a href="community.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-comments"></i></span> Community Chat</a>
     <a href="fund-requests.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> Remediation Funds</a>
-
+    <a href="regional-analytics.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-chart-pie"></i></span> Regional Analytics</a>
     <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
     <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> Profile</a>
     <a href="activity.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-list-ul"></i></span> My Activity</a>
@@ -196,20 +255,14 @@
     <div class="page-header" style="display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:1rem; margin-bottom:1rem;">
       <div>
         <h1 class="page-title">🗺️ Environmental Issues Map</h1>
-        <p class="page-subtitle">Interactive map of all reported problems across India — click any marker for details</p>
+        <p class="page-subtitle">Click any cluster to zoom in — click a pin for photo &amp; exact location</p>
       </div>
-
       <!-- Search Controls -->
       <div style="display:flex; gap:8px; align-items:center;">
         <div class="map-search-wrapper">
           <i class="fas fa-search search-icon"></i>
-          <input
-            type="text"
-            id="mapSearchInput"
-            class="eco-input"
-            placeholder="Search city, area, pin code..."
-            autocomplete="off"
-          />
+          <input type="text" id="mapSearchInput" class="eco-input"
+                 placeholder="Search city, area, pin code..." autocomplete="off"/>
           <button class="search-clear" id="searchClearBtn" title="Clear">✕</button>
           <div id="searchDropdown"></div>
         </div>
@@ -228,13 +281,17 @@
       <div class="map-stat" style="margin-left:auto;"><i class="fas fa-database" style="color:var(--green-400);"></i> <span id="statTotal">—</span> Total Reports</div>
     </div>
 
+    <!-- Zoom hint -->
+    <div id="zoomHint">🔍 Zoom in or click a cluster to expand</div>
+
     <!-- Map Container -->
     <div id="map"></div>
 
     <!-- Legend -->
     <div class="map-legend">
       <div class="legend-title">Legend</div>
-      <div class="legend-item"><div class="legend-dot" style="background:#ef4444;"></div> Unsolved</div>
+      <div class="legend-item"><div class="legend-cluster-example">5</div> Cluster — zoom to expand</div>
+      <div class="legend-item" style="margin-top:6px;"><div class="legend-dot" style="background:#ef4444;"></div> Unsolved</div>
       <div class="legend-item"><div class="legend-dot" style="background:#f59e0b;"></div> In Progress</div>
       <div class="legend-item"><div class="legend-dot" style="background:#10b981;"></div> Resolved</div>
       <div class="legend-item" style="border-top:1px solid var(--border-color); padding-top:6px; margin-top:6px;">
@@ -246,7 +303,20 @@
     </div>
   </main>
 
+  <nav class="eco-bottom-nav" aria-label="Mobile Navigation">
+    <a href="main.html" class="eco-bottom-nav-link"><i class="fas fa-home"></i><span>Home</span></a>
+    <a href="map-view.html" class="eco-bottom-nav-link active"><i class="fas fa-map-marked-alt"></i><span>Map</span></a>
+    <a href="create.html" class="eco-bottom-nav-link create-highlight">
+      <div class="nav-create-bubble"><i class="fas fa-plus" style="font-size:1.1rem; color:#fff;"></i></div>
+      <span>Report</span>
+    </a>
+    <a href="ewaste.html" class="eco-bottom-nav-link"><span class="nav-icon">♻️</span><span>E-Waste</span></a>
+    <a href="profile.html" class="eco-bottom-nav-link"><i class="fas fa-user"></i><span>Profile</span></a>
+  </nav>
+
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <!-- Leaflet MarkerCluster plugin -->
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script>
     // ── Colour & icon maps ──────────────────────────────────────────
     const statusColors = {
@@ -264,9 +334,25 @@
       'wildlife_harm':      '🦅',
       'other':              '⚠️'
     };
+    const categoryLabels = {
+      'air_pollution': 'Air Pollution', 'water_pollution': 'Water Pollution',
+      'deforestation': 'Deforestation', 'waste_dumping': 'Waste Dumping',
+      'noise_pollution': 'Noise Pollution', 'soil_contamination': 'Soil Contamination',
+      'wildlife_harm': 'Wildlife Harm', 'other': 'Other'
+    };
+    const fallbackImgs = {
+      water_pollution: '/uploads/water-pollution-river.jpg',
+      air_pollution: '/uploads/air-pollution-smog.jpg',
+      waste_dumping: '/uploads/waste-dumping-road.jpg',
+      soil_contamination: '/uploads/soil-contamination.jpg',
+      deforestation: '/uploads/deforestation-urban.jpg',
+      noise_pollution: '/uploads/noise-pollution-site.jpg',
+      wildlife_harm: '/uploads/water-pollution-river.jpg',
+      other: '/uploads/waste-dumping-road.jpg'
+    };
 
     // ── Init Leaflet map ─────────────────────────────────────────────
-    const map = L.map('map', { zoomControl: true }).setView([20.5937, 78.9629], 5);
+    const map = L.map('map', { zoomControl: true }).setView([19.5, 77.5], 6);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '© OpenStreetMap contributors',
       maxZoom: 19
@@ -280,7 +366,233 @@
     }
     if (theme === 'light') document.body.classList.add('light');
 
-    // ── Location Search (via /geocode server proxy) ──────────────────
+    // ── Zoom hint ─────────────────────────────────────────────────────
+    const zoomHint = document.getElementById('zoomHint');
+    let hintHidden = false;
+    map.on('zoomstart', () => {
+      if (!hintHidden) {
+        zoomHint.style.opacity = '0';
+        setTimeout(() => { zoomHint.style.display = 'none'; hintHidden = true; }, 500);
+      }
+    });
+
+    // ── Custom dot icon factory ───────────────────────────────────────
+    function makeDotIcon(color, isEscalated) {
+      const size = isEscalated ? 18 : 13;
+      const ring = isEscalated ? '#fbbf24' : '#ffffff';
+      const pulse = isEscalated ? `
+        <circle cx="${size}" cy="${size}" r="${size * 1.5}" fill="${color}" opacity="0.2">
+          <animate attributeName="r" from="${size}" to="${size * 2.2}" dur="1.6s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" from="0.3" to="0" dur="1.6s" repeatCount="indefinite"/>
+        </circle>` : '';
+      const svg = `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${size*2}" height="${size*2}" viewBox="0 0 ${size*2} ${size*2}">
+          ${pulse}
+          <circle cx="${size}" cy="${size}" r="${size - 2}" fill="${color}" stroke="${ring}" stroke-width="2"/>
+        </svg>`;
+      return L.divIcon({
+        className: '',
+        html: svg,
+        iconSize: [size * 2, size * 2],
+        iconAnchor: [size, size],
+        popupAnchor: [0, -(size + 2)]
+      });
+    }
+
+    // ── Rich popup HTML builder ───────────────────────────────────────
+    function buildPopupHtml(r, lat, lng) {
+      const color    = statusColors[r.status] || '#94a3b8';
+      const icon     = categoryIcons[r.category] || '⚠️';
+      const catLabel = categoryLabels[r.category] || 'Other';
+      const isEsc    = r.escalated || (r.votes || 0) >= 10;
+      const locParts = [r.locality, r.city, r.state].filter(Boolean);
+      const locStr   = locParts.join(', ') || 'India';
+      const fullAddr = r.locationAddress || locStr;
+      const dateStr  = r.createdAt
+        ? new Date(r.createdAt).toLocaleDateString('en-IN', { day:'numeric', month:'short', year:'numeric' })
+        : '';
+
+      // Image URL: prefer the report's own image, fall back to category default
+      let imgUrl = fallbackImgs[r.category] || fallbackImgs.other;
+      if (r.image && r.image !== 'evidence-default.jpg' && r.image !== 'air-pollution.jpg') {
+        imgUrl = r.image.startsWith('http') ? r.image : `/uploads/${r.image}`;
+      }
+
+      const coordStr = (lat && lng) ? `${parseFloat(lat).toFixed(5)}, ${parseFloat(lng).toFixed(5)}` : null;
+      const mapsUrl  = (lat && lng) ? `https://www.google.com/maps?q=${lat},${lng}` : null;
+
+      const statusBg = {
+        'unsolved': 'rgba(239,68,68,0.18)', 'in-progress': 'rgba(245,158,11,0.18)', 'solved': 'rgba(16,185,129,0.18)'
+      }[r.status] || 'rgba(148,163,184,0.18)';
+
+      return `
+        <div>
+          <!-- Photo -->
+          <img class="eco-popup-img"
+               src="${imgUrl}"
+               alt="${r.title}"
+               onerror="this.src='${fallbackImgs[r.category] || fallbackImgs.other}'"
+               loading="lazy"/>
+
+          <div class="eco-popup-body">
+            <!-- Category badge -->
+            <div class="eco-popup-category">
+              <span>${icon}</span> ${catLabel}
+              ${isEsc ? '<span style="color:#fbbf24; margin-left:4px;">⚡ Escalated</span>' : ''}
+            </div>
+
+            <!-- Title -->
+            <div class="eco-popup-title">${escHtml(r.title)}</div>
+
+            <!-- Full address / location -->
+            <div class="eco-popup-location">
+              <i class="fas fa-map-marker-alt"></i>
+              <span>${escHtml(fullAddr)}</span>
+            </div>
+
+            <!-- Coordinate pill -->
+            ${coordStr ? `
+              <div class="eco-popup-coords" title="GPS Coordinates">
+                📍 ${coordStr}
+                ${mapsUrl ? `<a href="${mapsUrl}" target="_blank" style="color:#22c55e; margin-left:6px; font-size:0.68rem;">Open Maps ↗</a>` : ''}
+              </div>` : ''}
+
+            <!-- Date -->
+            ${dateStr ? `<div style="font-size:0.7rem; color:#64748b; margin-bottom:6px;">${dateStr}</div>` : ''}
+
+            <!-- Footer: status + votes -->
+            <div class="eco-popup-footer">
+              <span class="eco-popup-status" style="background:${statusBg}; color:${color};">
+                ${r.status === 'unsolved' ? '🔴' : r.status === 'in-progress' ? '🟡' : '🟢'}
+                ${r.status.replace('-', ' ')}
+              </span>
+              <span class="eco-popup-votes">👍 ${r.votes || 0} votes</span>
+            </div>
+
+            <!-- Action link -->
+            <a href="main.html?reportId=${r._id}" class="eco-popup-link">
+              <i class="fas fa-arrow-right" style="font-size:0.7rem;"></i> View Full Report
+            </a>
+          </div>
+        </div>`;
+    }
+
+    function escHtml(str) {
+      if (!str) return '';
+      return String(str)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ── MarkerClusterGroup setup ──────────────────────────────────────
+    const clusterGroup = L.markerClusterGroup({
+      maxClusterRadius: 60,          // pixels — how close markers must be to cluster
+      spiderfyOnMaxZoom: true,       // spider-leg expand at max zoom instead of zooming
+      showCoverageOnHover: false,
+      zoomToBoundsOnClick: true,     // clicking cluster zooms to its bounds
+      animate: true,
+      animateAddingMarkers: false,
+      // Custom cluster icon — red bubble with count
+      iconCreateFunction: function(cluster) {
+        const count = cluster.getChildCount();
+        let cls = count < 10 ? 'small' : count < 30 ? 'medium' : 'large';
+        return L.divIcon({
+          html: `<div style="display:flex;align-items:center;justify-content:center;width:100%;height:100%;font-weight:800;font-size:0.9rem;color:#fff;">${count}</div>`,
+          className: `marker-cluster marker-cluster-${cls}`,
+          iconSize: L.point(40, 40)
+        });
+      }
+    });
+    map.addLayer(clusterGroup);
+
+    // ── Load reports from database ────────────────────────────────────
+    async function loadMapReports() {
+      try {
+        const res     = await fetch('/reports');
+        const reports = await res.json();
+
+        let unsolved = 0, inProgress = 0, solved = 0, escalated = 0;
+        const bounds = [];
+
+        reports.forEach(r => {
+          const lat = r.issueLatitude  || r.latitude;
+          const lng = r.issueLongitude || r.longitude;
+          if (!lat || !lng || (lat === 0 && lng === 0)) return;
+
+          // Stats tally
+          if (r.status === 'unsolved')    unsolved++;
+          if (r.status === 'in-progress') inProgress++;
+          if (r.status === 'solved')      solved++;
+          if (r.escalated || (r.votes || 0) >= 10) escalated++;
+
+          bounds.push([lat, lng]);
+
+          const isEsc = r.escalated || (r.votes || 0) >= 10;
+          const color = isEsc ? '#fbbf24' : (statusColors[r.status] || '#94a3b8');
+
+          // Use a proper Marker (not circleMarker) so clusters work
+          const marker = L.marker([lat, lng], {
+            icon: makeDotIcon(color, isEsc)
+          });
+
+          marker.bindPopup(buildPopupHtml(r, lat, lng), {
+            maxWidth: 270,
+            minWidth: 260,
+            className: '',
+            autoPanPadding: [20, 20]
+          });
+
+          clusterGroup.addLayer(marker);
+        });
+
+        // Fit map to all report bounds
+        if (bounds.length > 0) {
+          map.fitBounds(bounds, { padding: [40, 40], maxZoom: 12 });
+        }
+
+        // Update stats bar
+        document.getElementById('statUnsolved').textContent  = unsolved;
+        document.getElementById('statProgress').textContent  = inProgress;
+        document.getElementById('statSolved').textContent    = solved;
+        document.getElementById('statEscalated').textContent = escalated;
+        document.getElementById('statTotal').textContent     = reports.length;
+
+        // AI regional hotspot circles (separate layer, no clustering)
+        try {
+          const sevRes  = await fetch('/analytics/severity?locality=India&state=India');
+          const sevData = await sevRes.json();
+          const preds   = sevData.regionalPredictions || [];
+
+          preds.forEach(reg => {
+            if (!reg.lat || !reg.lng) return;
+            const hc = reg.isEscalated ? '#ef4444' : (reg.priorityScore > 60 ? '#f97316' : '#3b82f6');
+            L.circle([reg.lat, reg.lng], {
+              radius: Math.max(25, Math.min(50, reg.priorityScore / 2)) * 80,
+              fillColor: hc, color: hc,
+              weight: 2, opacity: 0.35, fillOpacity: 0.12
+            }).addTo(map).bindPopup(`
+              <div style="font-family:'Inter',sans-serif; min-width:210px; padding:4px;">
+                <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em; color:#888; margin-bottom:4px;">🗺️ AI Regional Hotspot</div>
+                <strong>${reg.dominantIcon} ${reg.region}</strong>
+                <div style="margin-top:0.3rem; font-size:0.82rem;">
+                  Dominant: <strong style="color:${hc};">${reg.dominantLabel}</strong>
+                </div>
+                <div style="font-size:0.75rem; color:#888; margin-top:3px;">
+                  ${reg.totalIncidents} reports · ${reg.totalVotes} votes · Priority ${reg.priorityScore}/100
+                </div>
+                ${reg.isEscalated ? `<div style="font-size:0.78rem; color:#dc2626; font-weight:600; margin-top:4px;">🏛️ ${reg.municipalOffice}</div>` : ''}
+              </div>`);
+          });
+        } catch(e) { /* skip if unavailable */ }
+
+      } catch (err) {
+        console.error('Map load error:', err);
+      }
+    }
+
+    loadMapReports();
+
+    // ── Location Search ───────────────────────────────────────────────
     const searchInput  = document.getElementById('mapSearchInput');
     const dropdown     = document.getElementById('searchDropdown');
     const clearBtn     = document.getElementById('searchClearBtn');
@@ -288,118 +600,71 @@
     let selectedIndex  = -1;
     let dropdownItems  = [];
 
-    function showDropdown(html) {
-      dropdown.innerHTML = html;
-      dropdown.style.display = 'block';
-    }
-    function hideDropdown() {
-      dropdown.style.display = 'none';
-      dropdown.innerHTML = '';
-      dropdownItems = [];
-      selectedIndex = -1;
-    }
+    function showDropdown(html) { dropdown.innerHTML = html; dropdown.style.display = 'block'; }
+    function hideDropdown() { dropdown.style.display = 'none'; dropdown.innerHTML = ''; dropdownItems = []; selectedIndex = -1; }
 
     function buildLocationIcon(type) {
-      const icons = {
-        city: '🏙️', town: '🏘️', village: '🏡',
-        state: '🗺️', suburb: '🏢', district: '📍',
-        country: '🌐', neighbourhood: '🏘️'
-      };
-      return icons[type] || '📍';
+      return { city:'🏙️', town:'🏘️', village:'🏡', state:'🗺️', suburb:'🏢', district:'📍', country:'🌐', neighbourhood:'🏘️' }[type] || '📍';
     }
 
     async function searchLocation(q) {
       if (!q || q.length < 2) { hideDropdown(); return; }
       showDropdown('<div class="dropdown-loading"><i class="fas fa-spinner fa-spin"></i> Searching...</div>');
-
       try {
         const res  = await fetch(`/geocode?q=${encodeURIComponent(q)}`);
         const data = await res.json();
-
         if (!Array.isArray(data) || data.length === 0) {
-          showDropdown('<div class="dropdown-empty">No locations found in India. Try a different search.</div>');
+          showDropdown('<div class="dropdown-empty">No locations found. Try a different search.</div>');
           return;
         }
-
         dropdownItems = data;
-        const items = data.map((place, i) => {
-          const name    = place.display_name.split(',')[0];
-          const detail  = place.display_name.split(',').slice(1, 3).join(',').trim();
-          const icon    = buildLocationIcon(place.type || place.class);
-          return `
-            <div class="dropdown-item" data-idx="${i}" onclick="selectLocation(${i})">
-              <span class="di-icon">${icon}</span>
-              <div>
-                <div class="di-name">${name}</div>
-                <div class="di-detail">${detail}</div>
-              </div>
-            </div>`;
-        }).join('');
-
-        showDropdown(items);
-      } catch (err) {
-        showDropdown('<div class="dropdown-empty">Search unavailable. Check your connection.</div>');
-        console.error('Search error:', err);
+        showDropdown(data.map((place, i) => {
+          const name   = place.display_name.split(',')[0];
+          const detail = place.display_name.split(',').slice(1, 3).join(',').trim();
+          const icon   = buildLocationIcon(place.type || place.class);
+          return `<div class="dropdown-item" data-idx="${i}" onclick="selectLocation(${i})">
+            <span class="di-icon">${icon}</span>
+            <div><div class="di-name">${name}</div><div class="di-detail">${detail}</div></div>
+          </div>`;
+        }).join(''));
+      } catch(err) {
+        showDropdown('<div class="dropdown-empty">Search unavailable. Check connection.</div>');
       }
     }
 
     function selectLocation(idx) {
       const place = dropdownItems[idx];
       if (!place) return;
-      const lat = parseFloat(place.lat);
-      const lon = parseFloat(place.lon);
+      const lat  = parseFloat(place.lat);
+      const lon  = parseFloat(place.lon);
       const name = place.display_name.split(',')[0];
-
-      // Smooth fly-to with zoom
       map.flyTo([lat, lon], 13, { animate: true, duration: 1.2 });
-
-      // Flash a temporary marker
-      const tempMarker = L.marker([lat, lon]).addTo(map);
-      tempMarker.bindPopup(`<strong>📍 ${name}</strong><br><small>${place.display_name.split(',').slice(1,3).join(',')}</small>`).openPopup();
-      setTimeout(() => map.removeLayer(tempMarker), 5000);
-
+      const tm = L.marker([lat, lon]).addTo(map);
+      tm.bindPopup(`<strong>📍 ${name}</strong><br><small>${place.display_name.split(',').slice(1,3).join(',')}</small>`).openPopup();
+      setTimeout(() => map.removeLayer(tm), 5000);
       searchInput.value = name;
       clearBtn.style.display = 'inline-block';
       hideDropdown();
     }
 
-    // Keyboard navigation
     searchInput.addEventListener('keydown', (e) => {
       const items = dropdown.querySelectorAll('.dropdown-item');
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        selectedIndex = Math.min(selectedIndex + 1, items.length - 1);
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        selectedIndex = Math.max(selectedIndex - 1, -1);
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (selectedIndex >= 0) selectLocation(selectedIndex);
-        else if (dropdownItems.length > 0) selectLocation(0);
-        return;
-      } else if (e.key === 'Escape') {
-        hideDropdown(); return;
-      }
+      if (e.key === 'ArrowDown') { e.preventDefault(); selectedIndex = Math.min(selectedIndex + 1, items.length - 1); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); selectedIndex = Math.max(selectedIndex - 1, -1); }
+      else if (e.key === 'Enter') { e.preventDefault(); if (selectedIndex >= 0) selectLocation(selectedIndex); else if (dropdownItems.length > 0) selectLocation(0); return; }
+      else if (e.key === 'Escape') { hideDropdown(); return; }
       items.forEach((el, i) => el.classList.toggle('focused', i === selectedIndex));
     });
-
     searchInput.addEventListener('input', () => {
       const val = searchInput.value.trim();
       clearBtn.style.display = val ? 'inline-block' : 'none';
       clearTimeout(searchTimeout);
       if (!val) { hideDropdown(); return; }
-      // Debounce 350ms
       searchTimeout = setTimeout(() => searchLocation(val), 350);
     });
-
     clearBtn.addEventListener('click', () => {
-      searchInput.value = '';
-      clearBtn.style.display = 'none';
-      hideDropdown();
-      searchInput.focus();
+      searchInput.value = ''; clearBtn.style.display = 'none'; hideDropdown(); searchInput.focus();
     });
-
-    // Close dropdown on outside click
     document.addEventListener('click', (e) => {
       if (!e.target.closest('.map-search-wrapper')) hideDropdown();
     });
@@ -409,23 +674,16 @@
       const btn = document.getElementById('locateMeBtn');
       btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Locating...';
       btn.disabled = true;
-
       navigator.geolocation.getCurrentPosition(async (pos) => {
         const { latitude: lat, longitude: lon } = pos.coords;
         map.flyTo([lat, lon], 14, { animate: true, duration: 1.5 });
-
-        // Reverse-geocode to get city name
         try {
           const r = await fetch(`/reverse-geocode?lat=${lat}&lon=${lon}`);
           const d = await r.json();
           const city = d.address?.city || d.address?.town || d.address?.village || 'Your Location';
-          const marker = L.circleMarker([lat, lon], {
-            radius: 10, fillColor: '#3b82f6', color: '#fff',
-            weight: 3, fillOpacity: 1
-          }).addTo(map);
-          marker.bindPopup(`<strong>📍 You are here</strong><br><small>${city}</small>`).openPopup();
+          const m = L.circleMarker([lat, lon], { radius: 10, fillColor: '#3b82f6', color: '#fff', weight: 3, fillOpacity: 1 }).addTo(map);
+          m.bindPopup(`<strong>📍 You are here</strong><br><small>${city}</small>`).openPopup();
         } catch(e) {}
-
         btn.innerHTML = '<i class="fas fa-crosshairs"></i> Locate Me';
         btn.disabled = false;
       }, () => {
@@ -435,103 +693,16 @@
       }, { timeout: 10000 });
     });
 
-    // ── Load reports from database ───────────────────────────────────
-    async function loadMapReports() {
-      try {
-        const res     = await fetch('/reports');
-        const reports = await res.json();
+    // ── Auth & Logout ─────────────────────────────────────────────────
+    if (!localStorage.getItem('userEmail')) window.location.href = 'signin.html';
+    if (localStorage.getItem('ecoTheme') === 'light') document.body.classList.add('light');
 
-        let unsolved = 0, inProgress = 0, solved = 0, escalated = 0;
-
-        reports.forEach(r => {
-          const lat = r.issueLatitude || r.latitude;
-          const lng = r.issueLongitude || r.longitude;
-          if (!lat || !lng || (lat === 0 && lng === 0)) return;
-
-          // Stats
-          if (r.status === 'unsolved')    unsolved++;
-          if (r.status === 'in-progress') inProgress++;
-          if (r.status === 'solved')      solved++;
-          if (r.escalated || r.votes >= 10) escalated++;
-
-          const color = statusColors[r.status] || '#94a3b8';
-          const icon  = categoryIcons[r.category] || '⚠️';
-          const isEsc = r.escalated || r.votes >= 10;
-
-          const marker = L.circleMarker([lat, lng], {
-            radius:      isEsc ? 14 : 9,
-            fillColor:   color,
-            color:       isEsc ? '#fbbf24' : '#ffffff',
-            weight:      isEsc ? 3 : 2,
-            opacity:     1,
-            fillOpacity: 0.88
-          }).addTo(map);
-
-          const locStr  = [r.locality, r.city, r.state].filter(Boolean).join(', ') || 'India';
-          const dateStr = r.createdAt ? new Date(r.createdAt).toLocaleDateString('en-IN', {day:'numeric',month:'short',year:'numeric'}) : '';
-
-          marker.bindPopup(`
-            <div style="font-family:'Inter',sans-serif; min-width:230px; padding:2px;">
-              <div style="font-size:1.6rem; margin-bottom:0.35rem;">${icon}</div>
-              <strong style="font-size:0.95rem; color:#111;">${r.title}</strong>
-              <div style="margin-top:0.3rem; font-size:0.78rem; color:#666;">${r.category?.replace(/_/g,' ')}</div>
-              <div style="margin-top:0.35rem; font-size:0.82rem;">
-                Status: <span style="color:${color}; font-weight:700;">${r.status}</span>
-                ${isEsc ? ' &nbsp;⚠️ <strong style="color:#dc2626;">Escalated</strong>' : ''}
-              </div>
-              <div style="margin-top:0.25rem; font-size:0.78rem; color:#888;">
-                📍 ${locStr} &nbsp;·&nbsp; 👍 ${r.votes || 0} votes
-              </div>
-              ${dateStr ? `<div style="font-size:0.72rem; color:#aaa; margin-top:2px;">${dateStr}</div>` : ''}
-              ${isEsc && r.escalatedToMunicipalCorp ? `<div style="margin-top:0.4rem; font-size:0.75rem; color:#dc2626; font-weight:600;">🏛️ ${r.escalatedToMunicipalCorp}</div>` : ''}
-              <a href="main.html?reportId=${r._id}" style="display:inline-block; margin-top:0.6rem; color:#22c55e; font-size:0.8rem; font-weight:700;">View Report →</a>
-            </div>
-          `);
-        });
-
-        // Update stats bar
-        document.getElementById('statUnsolved').textContent  = unsolved;
-        document.getElementById('statProgress').textContent  = inProgress;
-        document.getElementById('statSolved').textContent    = solved;
-        document.getElementById('statEscalated').textContent = escalated;
-        document.getElementById('statTotal').textContent     = reports.length;
-
-        // AI regional hotspot circles
-        try {
-          const sevRes  = await fetch('/analytics/severity?locality=India&state=India');
-          const sevData = await sevRes.json();
-          const preds   = sevData.regionalPredictions || [];
-
-          preds.forEach(reg => {
-            if (!reg.lat || !reg.lng) return;
-            const hotspotColor  = reg.isEscalated ? '#ef4444' : (reg.priorityScore > 60 ? '#f97316' : '#3b82f6');
-            L.circle([reg.lat, reg.lng], {
-              radius:      Math.max(25, Math.min(50, reg.priorityScore / 2)) * 80,
-              fillColor:   hotspotColor,
-              color:       hotspotColor,
-              weight:      2, opacity: 0.35, fillOpacity: 0.12
-            }).addTo(map).bindPopup(`
-              <div style="font-family:'Inter',sans-serif; min-width:210px;">
-                <div style="font-size:0.7rem; text-transform:uppercase; letter-spacing:0.05em; color:#888; margin-bottom:4px;">🗺️ AI Regional Hotspot</div>
-                <strong>${reg.dominantIcon} ${reg.region}</strong>
-                <div style="margin-top:0.3rem; font-size:0.82rem;">
-                  Dominant: <strong style="color:${hotspotColor};">${reg.dominantLabel}</strong>
-                </div>
-                <div style="font-size:0.75rem; color:#888; margin-top:3px;">
-                  ${reg.totalIncidents} reports · ${reg.totalVotes} votes · Priority ${reg.priorityScore}/100
-                </div>
-                ${reg.isEscalated ? `<div style="font-size:0.78rem; color:#dc2626; font-weight:600; margin-top:4px;">🏛️ ${reg.municipalOffice}</div>` : ''}
-              </div>
-            `);
-          });
-        } catch(e) { /* skip hotspot layer if unavailable */ }
-
-      } catch (err) {
-        console.error('Map load error:', err);
-      }
+    function logout(e) {
+      e.preventDefault();
+      if (!confirm('Log out?')) return;
+      ['userEmail','userFullname','userRole','userOrganization','loginTime','handlerType','serviceAreas'].forEach(k => localStorage.removeItem(k));
+      window.location.href = 'index.html';
     }
-
-    loadMapReports();
   </script>
 </body>
 </html>

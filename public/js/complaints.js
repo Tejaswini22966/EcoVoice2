@@ -750,119 +750,300 @@ function filterReports(filter, el) {
 }
 
 // ---- Interactive Report Root Cause Analysis (Fishbone) Modal ----
-function openReportFishbone(reportId) {
+async function openReportFishbone(reportId) {
   const report = (window.allReports || []).find(r => r._id === reportId);
   if (!report) return;
-
-  const cat = categoryMeta[report.category] || categoryMeta['other'];
-  const lat = (report.issueLatitude !== undefined && report.issueLatitude !== null) ? Number(report.issueLatitude) : (report.latitude !== undefined ? Number(report.latitude) : null);
-  const lng = (report.issueLongitude !== undefined && report.issueLongitude !== null) ? Number(report.issueLongitude) : (report.longitude !== undefined ? Number(report.longitude) : null);
-  const coordsStr = (lat !== null && lng !== null) ? `${lat.toFixed(4)}, ${lng.toFixed(4)}` : 'Civic GPS tagged';
-  const municipalCorp = report.escalatedToMunicipalCorp || ((report.city || report.locality || 'Regional') + ' Municipal Corporation');
-  const votes = report.votes || 0;
-  const isEscalated = (report.escalated || votes > 10);
 
   let overlay = document.getElementById('reportFishboneOverlay');
   if (!overlay) {
     overlay = document.createElement('div');
     overlay.id = 'reportFishboneOverlay';
     overlay.style.cssText = `
-      position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(6px);
+      position:fixed; inset:0; background:rgba(18,60,47,0.45); backdrop-filter:blur(8px);
       z-index:999999; display:flex; align-items:center; justify-content:center; padding:1.5rem;
     `;
     document.body.appendChild(overlay);
   }
+  overlay.style.display = 'flex';
+
+  // Loading state
+  overlay.innerHTML = `
+    <div style="background:var(--bg-card); border:1.5px solid rgba(34,197,94,0.4); border-radius:20px; max-width:650px; width:100%; padding:2.5rem; text-align:center; box-shadow:0 25px 60px rgba(0,0,0,0.8);">
+      <i class="fas fa-spinner fa-spin fa-3x" style="color:var(--green-400); margin-bottom:1rem;"></i>
+      <h3 style="color:var(--text-primary); margin:0 0 0.5rem;">Analyzing Root Cause in Real-Time...</h3>
+      <p style="color:var(--text-muted); font-size:0.9rem; margin:0;">
+        LangChain Ishikawa model is evaluating methods, manpower, materials, machinery, measurement &amp; environmental drivers...
+      </p>
+    </div>
+  `;
+
+  try {
+    const apiKey = (typeof localStorage !== 'undefined' && localStorage.getItem('ecovoice_gemini_key')) || '';
+    const res = await fetch(`/api/ai/root-cause/${reportId}${apiKey ? `?apiKey=${encodeURIComponent(apiKey)}` : ''}`, {
+      headers: apiKey ? { 'x-gemini-key': apiKey } : {}
+    });
+    const data = await res.json();
+    const analysis = data.analysis || report.aiAnalysis || null;
+
+    if (analysis && typeof window.renderFishboneModalContent === 'function') {
+      overlay.innerHTML = `
+        <div style="background:var(--bg-card); border:1.5px solid var(--border-color); border-radius:20px; max-width:980px; width:100%; max-height:92vh; overflow-y:auto; padding:2rem; box-shadow:var(--shadow-lg); position:relative;">
+          <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'"
+                  style="position:absolute; top:1.25rem; right:1.25rem; background:var(--bg-surface); border:1px solid var(--border-color); color:var(--text-primary); width:36px; height:36px; border-radius:50%; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;" title="Close">
+            ✕
+          </button>
+          ${window.renderFishboneModalContent(analysis, report._id)}
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:1.5rem; border-top:1px solid var(--border-color); padding-top:1rem;">
+            <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'" class="btn btn-secondary btn-sm">
+              Close
+            </button>
+            <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'; shareReport('${report._id}');" class="btn btn-primary btn-sm">
+              <i class="fas fa-share-nodes"></i> Share Report
+            </button>
+          </div>
+        </div>
+      `;
+    } else {
+      overlay.innerHTML = `
+        <div style="background:var(--bg-card); border:1.5px solid var(--border-color); border-radius:18px; max-width:600px; width:100%; padding:2.5rem; text-align:center;">
+          <div style="font-size:2.5rem; margin-bottom:1rem;">🔍</div>
+          <h3 style="color:var(--text-primary); margin:0 0 0.5rem;">Causal Analysis in Progress</h3>
+          <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">The AI causal engine is evaluating report factors and community context.</p>
+          <div style="display:flex; justify-content:center; gap:10px;">
+            <button onclick="reanalyzeReportRootCause('${reportId}')" class="btn btn-primary btn-sm"><i class="fas fa-play"></i> Generate Analysis Now</button>
+            <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'" class="btn btn-secondary btn-sm">Close</button>
+          </div>
+        </div>
+      `;
+    }
+  } catch (err) {
+    console.error("Failed to load fishbone analysis:", err);
+    overlay.innerHTML = `
+      <div style="background:var(--bg-card); border:1.5px solid var(--border-color); border-radius:18px; max-width:600px; width:100%; padding:2.5rem; text-align:center;">
+        <div style="font-size:2.5rem; margin-bottom:0.75rem;">⚠️</div>
+        <h3 style="color:var(--text-primary); margin:0 0 0.5rem;">Could Not Load Analysis</h3>
+        <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:1.5rem;">A network error occurred while connecting to the causal engine.</p>
+        <div style="display:flex; justify-content:center; gap:10px;">
+          <button onclick="openReportFishbone('${reportId}')" class="btn btn-primary btn-sm"><i class="fas fa-rotate-right"></i> Try Again</button>
+          <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'" class="btn btn-secondary btn-sm">Close</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+async function reanalyzeReportRootCause(reportId) {
+  const btn = document.getElementById('btnReanalyzeModal');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+  }
+
+  try {
+    const apiKey = (typeof localStorage !== 'undefined' && localStorage.getItem('ecovoice_gemini_key')) || '';
+    const res = await fetch(`/api/ai/root-cause/reanalyze/${reportId}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        ...(apiKey ? { 'x-gemini-key': apiKey } : {})
+      },
+      body: JSON.stringify({ apiKey })
+    });
+    const data = await res.json();
+    if (data.success && data.analysis) {
+      const rep = (window.allReports || []).find(r => r._id === reportId);
+      if (rep) rep.aiAnalysis = data.analysis;
+      showToast('✅ Root cause analysis updated with newest community evidence');
+      openReportFishbone(reportId);
+    } else {
+      showToast('⚠️ Could not update analysis: ' + (data.error || 'Server error'));
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fas fa-sync-alt"></i> Re-Analyze';
+      }
+    }
+  } catch (err) {
+    showToast('❌ Network error refreshing analysis');
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-sync-alt"></i> Re-Analyze';
+    }
+  }
+}
+
+// ---- Remediation Fund Release Modal ----
+async function openFundModal(reportId) {
+  const report = (window.allReports || []).find(r => r._id === reportId);
+  if (!report) {
+    showToast('⚠️ Report not found.');
+    return;
+  }
+
+  let overlay = document.getElementById('reportFundOverlay');
+  if (!overlay) {
+    overlay = document.createElement('div');
+    overlay.id = 'reportFundOverlay';
+    overlay.style.cssText = `
+      position:fixed; inset:0; background:rgba(18,60,47,0.45); backdrop-filter:blur(8px);
+      z-index:999999; display:flex; align-items:center; justify-content:center; padding:1.5rem;
+    `;
+    document.body.appendChild(overlay);
+  }
+  overlay.style.display = 'flex';
+
+  const existingRequest = report.fundRequest && report.fundRequest.requested ? report.fundRequest : null;
+
+  if (existingRequest) {
+    const statusColor = existingRequest.status === 'approved' ? '#22c55e' : (existingRequest.status === 'rejected' ? '#ef4444' : '#fbbf24');
+    overlay.innerHTML = `
+      <div style="background:var(--bg-card); border:1.5px solid rgba(103,126,234,0.4); border-radius:20px; max-width:580px; width:100%; padding:2rem; box-shadow:0 25px 60px rgba(0,0,0,0.8); position:relative;">
+        <button onclick="document.getElementById('reportFundOverlay').style.display='none'"
+                style="position:absolute; top:1.25rem; right:1.25rem; background:rgba(255,255,255,0.08); border:none; color:var(--text-muted); width:36px; height:36px; border-radius:50%; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+          ✕
+        </button>
+        <div style="display:flex; align-items:center; gap:10px; margin-bottom:1rem;">
+          <span style="font-size:2rem;">🏛️</span>
+          <div>
+            <h3 style="margin:0; font-size:1.25rem; color:var(--text-primary);">Municipal Remediation Fund Status</h3>
+            <span style="font-size:0.8rem; color:var(--text-muted);">Report ID: ${escapeHtml(report._id)}</span>
+          </div>
+        </div>
+        <div style="background:rgba(255,255,255,0.03); border:1px solid var(--border-color); border-radius:12px; padding:1.2rem; margin-bottom:1.25rem;">
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.75rem; font-size:0.9rem;">
+            <span style="color:var(--text-secondary);">Fund Status:</span>
+            <span style="font-weight:700; color:${statusColor}; text-transform:uppercase;">● ${escapeHtml(existingRequest.status || 'Pending')}</span>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.75rem; font-size:0.9rem;">
+            <span style="color:var(--text-secondary);">Requested Amount:</span>
+            <strong style="color:var(--green-400); font-size:1.1rem;">₹${Number(existingRequest.estimatedAmount || 0).toLocaleString('en-IN')}</strong>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-bottom:0.75rem; font-size:0.85rem;">
+            <span style="color:var(--text-secondary);">Applicant:</span>
+            <span style="color:var(--text-primary);">${escapeHtml(existingRequest.requestedBy || 'Citizen Squad')} (${escapeHtml(existingRequest.requestedByRole || 'citizen')})</span>
+          </div>
+          <div style="margin-top:0.75rem; font-size:0.85rem; border-top:1px solid rgba(255,255,255,0.08); padding-top:0.75rem;">
+            <span style="color:var(--text-secondary); display:block; margin-bottom:4px; font-weight:600;">Justification:</span>
+            <p style="margin:0; color:var(--text-primary); line-height:1.4;">${escapeHtml(existingRequest.justification || 'No justification provided.')}</p>
+          </div>
+        </div>
+        <div style="display:flex; justify-content:flex-end;">
+          <button onclick="document.getElementById('reportFundOverlay').style.display='none'" class="btn btn-primary btn-sm">Close</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   overlay.innerHTML = `
-    <div style="background:var(--bg-card); border:1.5px solid rgba(34,197,94,0.4); border-radius:18px; max-width:850px; width:100%; max-height:90vh; overflow-y:auto; padding:2rem; box-shadow:0 25px 50px rgba(0,0,0,0.7); position:relative;">
-      <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'"
+    <div style="background:var(--bg-card); border:1.5px solid rgba(103,126,234,0.4); border-radius:20px; max-width:600px; width:100%; padding:2rem; box-shadow:0 25px 60px rgba(0,0,0,0.8); position:relative;">
+      <button onclick="document.getElementById('reportFundOverlay').style.display='none'"
               style="position:absolute; top:1.25rem; right:1.25rem; background:rgba(255,255,255,0.08); border:none; color:var(--text-muted); width:36px; height:36px; border-radius:50%; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">
         ✕
       </button>
 
-      <div style="display:flex; align-items:center; gap:10px; margin-bottom:0.75rem;">
-        <span style="font-size:1.8rem;">${cat.icon}</span>
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:1rem;">
+        <span style="font-size:2rem;">💰</span>
         <div>
-          <h2 style="font-size:1.35rem; color:var(--text-primary); margin:0;">
-            Ishikawa Root Cause: ${escapeHtml(report.title)}
-          </h2>
-          <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
-            ${escapeHtml(report.locality || report.city || 'Neighborhood')}, ${escapeHtml(report.state || 'India')} · 📍 ${coordsStr}
-          </div>
-        </div>
-      </div>
-
-      <div style="margin:1rem 0 1.5rem; padding:0.85rem 1.25rem; background:rgba(34,197,94,0.06); border:1px solid rgba(34,197,94,0.25); border-radius:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-        <div>
-          <span style="font-size:0.82rem; color:var(--text-muted); text-transform:uppercase;">Target Authority:</span>
-          <strong style="color:#fbbf24; margin-left:6px;">${escapeHtml(municipalCorp)}</strong>
-        </div>
-        <div>
-          <span style="font-size:0.82rem; color:var(--text-muted); text-transform:uppercase;">Community Votes:</span>
-          <strong style="color:var(--green-400); margin-left:6px;">${votes} / 10 required</strong>
-          <span class="badge" style="margin-left:8px; background:${isEscalated ? 'rgba(239,68,68,0.2)' : 'rgba(34,197,94,0.15)'}; color:${isEscalated ? '#f87171' : 'var(--green-400)'};">
-            ${isEscalated ? '⚠️ ESCALATED' : 'In Progress'}
-          </span>
-        </div>
-      </div>
-
-      <!-- 6 Ishikawa Bones for this Specific Hazard -->
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:12px; margin-bottom:1.5rem;">
-        <div style="background:var(--bg-surface); border:1px solid rgba(59,130,246,0.3); border-radius:10px; padding:12px;">
-          <div style="font-weight:700; color:#93c5fd; font-size:0.88rem; margin-bottom:4px;">🏛️ Governance &amp; SLA</div>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin:0;">
-            ${isEscalated ? `Escalated directly to ${escapeHtml(municipalCorp)}. Official 72h municipal response countdown active.` : `${Math.max(0, 10 - votes)} more community upvotes needed to trigger mandatory Municipal Commissioner escalation.`}
-          </p>
-        </div>
-
-        <div style="background:var(--bg-surface); border:1px solid rgba(16,185,129,0.3); border-radius:10px; padding:12px;">
-          <div style="font-weight:700; color:#6ee7b7; font-size:0.88rem; margin-bottom:4px;">👥 Collective Consensus</div>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin:0;">
-            ${votes} verified citizens have staked their upvote. Unified peer pressure eliminates single-complaint bureaucratic neglect.
-          </p>
-        </div>
-
-        <div style="background:var(--bg-surface); border:1px solid rgba(245,158,11,0.3); border-radius:10px; padding:12px;">
-          <div style="font-weight:700; color:#fcd34d; font-size:0.88rem; margin-bottom:4px;">📍 Coordinate Precision</div>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin:0;">
-            Coordinates verified at <code>${coordsStr}</code>. Municipal field squads can navigate directly to the ground zero site.
-          </p>
-        </div>
-
-        <div style="background:var(--bg-surface); border:1px solid rgba(168,85,247,0.3); border-radius:10px; padding:12px;">
-          <div style="font-weight:700; color:#d8b4fe; font-size:0.88rem; margin-bottom:4px;">♻️ Environmental Hazard</div>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin:0;">
-            Category: <strong>${escapeHtml(cat.label)}</strong>. Poses acute local ecological danger to residents, groundwater, or green canopy.
-          </p>
-        </div>
-
-        <div style="background:var(--bg-surface); border:1px solid rgba(6,182,212,0.3); border-radius:10px; padding:12px;">
-          <div style="font-weight:700; color:#67e8f9; font-size:0.88rem; margin-bottom:4px;">💰 Resource Grant Status</div>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin:0;">
-            ${report.fundRequest?.requested ? `Remediation grant of ₹${(report.fundRequest.estimatedAmount || 0).toLocaleString('en-IN')} requested.` : `Remediation funding available once escalation threshold is sustained.`}
-          </p>
-        </div>
-
-        <div style="background:var(--bg-surface); border:1px solid rgba(236,72,153,0.3); border-radius:10px; padding:12px;">
-          <div style="font-weight:700; color:#f472b6; font-size:0.88rem; margin-bottom:4px;">🛡️ Public Resolution SLA</div>
-          <p style="font-size:0.8rem; color:var(--text-secondary); margin:0;">
-            Current State: <strong>${escapeHtml(report.status.toUpperCase())}</strong>. Assigned to: ${escapeHtml(report.assignedWorkerName || report.assignedTo || 'Unassigned Queue')}.
+          <h3 style="margin:0; font-size:1.25rem; color:var(--text-primary);">Request Municipal Remediation Funds</h3>
+          <p style="margin:3px 0 0; font-size:0.82rem; color:var(--text-muted);">
+            This issue reached <strong style="color:var(--green-400);">${report.votes || 0} citizen votes</strong> and qualifies for formal municipal budget release.
           </p>
         </div>
       </div>
 
-      <div style="display:flex; justify-content:flex-end; gap:10px;">
-        <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'" class="btn btn-secondary btn-sm">
-          Close Analysis
-        </button>
-        <button onclick="document.getElementById('reportFishboneOverlay').style.display='none'; shareReport('${report._id}');" class="btn btn-primary btn-sm">
-          <i class="fas fa-share-nodes"></i> Share with Ward Neighbors
-        </button>
+      <div style="background:rgba(255,255,255,0.02); border:1px solid var(--border-color); border-radius:10px; padding:0.85rem 1rem; margin-bottom:1.25rem;">
+        <div style="font-size:0.88rem; font-weight:700; color:var(--text-primary); margin-bottom:2px;">
+          ${escapeHtml(report.title)}
+        </div>
+        <div style="font-size:0.78rem; color:var(--text-muted);">
+          📍 ${escapeHtml(report.locality || '')}, ${escapeHtml(report.city || 'Pune')}
+        </div>
       </div>
+
+      <form id="fundRequestForm" onsubmit="submitFundRequest(event, '${report._id}')">
+        <div style="margin-bottom:1rem;">
+          <label style="display:block; font-size:0.8rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.4rem; text-transform:uppercase;">
+            Estimated Budget Required (₹ INR)
+          </label>
+          <input type="number" id="fundEstimatedAmount" min="1000" step="500" value="50000" required class="eco-input" style="width:100%; font-size:0.95rem; font-weight:600;"/>
+          <span style="font-size:0.75rem; color:var(--text-muted);">Typical costs: Waste transport ₹15,000–₹40,000; Heavy machinery ₹50,000–₹1,50,000</span>
+        </div>
+
+        <div style="margin-bottom:1.25rem;">
+          <label style="display:block; font-size:0.8rem; font-weight:700; color:var(--text-secondary); margin-bottom:0.4rem; text-transform:uppercase;">
+            Remediation Justification & Line Items
+          </label>
+          <textarea id="fundJustification" rows="3" required class="eco-input" style="width:100%; font-size:0.88rem; resize:vertical;" placeholder="E.g., High-capacity suction trucks required for sludge clearance, safety PPE for cleanup squad, hazardous waste transfer to certified landfill..."></textarea>
+        </div>
+
+        <div id="fundSubmitMsg" style="margin-bottom:1rem; display:none;"></div>
+
+        <div style="display:flex; justify-content:flex-end; gap:10px;">
+          <button type="button" onclick="document.getElementById('reportFundOverlay').style.display='none'" class="btn btn-secondary btn-sm">
+            Cancel
+          </button>
+          <button type="submit" id="btnSubmitFund" class="btn btn-sm" style="background:linear-gradient(135deg,#667eea,#764ba2); color:white; font-weight:700;">
+            <i class="fas fa-paper-plane"></i> Submit Formal Request
+          </button>
+        </div>
+      </form>
     </div>
   `;
+}
 
-  overlay.style.display = 'flex';
+async function submitFundRequest(e, reportId) {
+  e.preventDefault();
+  const btn = document.getElementById('btnSubmitFund');
+  const msgDiv = document.getElementById('fundSubmitMsg');
+  const amount = document.getElementById('fundEstimatedAmount').value;
+  const justification = document.getElementById('fundJustification').value;
+
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Submitting...';
+
+  try {
+    const res = await fetch(`/report/${reportId}/fund-request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        requesterEmail: localStorage.getItem('userEmail') || 'citizen@ecovoice.org',
+        requesterRole: localStorage.getItem('userRole') || 'citizen',
+        justification: justification,
+        estimatedAmount: Number(amount)
+      })
+    });
+    const data = await res.json();
+    if (res.ok) {
+      msgDiv.style.display = 'block';
+      msgDiv.innerHTML = `<div style="background:rgba(34,197,94,0.15); border:1px solid rgba(34,197,94,0.4); color:var(--green-400); padding:0.75rem; border-radius:8px; font-size:0.85rem;">
+        ✅ ${data.message}
+      </div>`;
+      showToast('🎉 Fund request registered with Municipal Authority!');
+      const rep = (window.allReports || []).find(r => r._id === reportId);
+      if (rep) {
+        rep.fundRequest = data.fundRequest || { requested: true, status: 'pending', estimatedAmount: amount };
+      }
+      setTimeout(() => {
+        const overlay = document.getElementById('reportFundOverlay');
+        if (overlay) overlay.style.display = 'none';
+        if (typeof loadComplaints === 'function') loadComplaints();
+      }, 1500);
+    } else {
+      msgDiv.style.display = 'block';
+      msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:var(--red-400); padding:0.75rem; border-radius:8px; font-size:0.85rem;">
+        ❌ ${data.message || 'Submission failed'}
+      </div>`;
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Formal Request';
+    }
+  } catch (err) {
+    msgDiv.style.display = 'block';
+    msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.4); color:var(--red-400); padding:0.75rem; border-radius:8px; font-size:0.85rem;">
+      ❌ Connection error: ${err.message}
+    </div>`;
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-paper-plane"></i> Submit Formal Request';
+  }
 }
 
 // ---- Utilities ----
@@ -958,4 +1139,7 @@ if (typeof window !== 'undefined') {
   window.deleteComplaint    = deleteComplaint;
   window.renderSeverityRadar = renderSeverityRadar;
   window.highlightReport    = highlightReport;
+  window.openFundModal      = openFundModal;
+  window.submitFundRequest  = submitFundRequest;
+  window.reanalyzeReportRootCause = reanalyzeReportRootCause;
 }

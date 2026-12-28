@@ -78,6 +78,7 @@
     <a href="ewaste.html" class="sidebar-link ewaste-link"><span class="link-icon">♻️</span> <span id="navEwaste">E-Waste Disposal</span></a>
     <a href="community.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-comments"></i></span> <span>Community Chat</span></a>
     <a href="fund-requests.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-hand-holding-usd"></i></span> <span>Remediation Funds</span></a>
+    <a href="regional-analytics.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-chart-pie"></i></span> <span>Regional Analytics</span></a>
 
     <div class="sidebar-section-label" style="margin-top:0.5rem;">You</div>
     <a href="profile.html" class="sidebar-link"><span class="link-icon"><i class="fas fa-user"></i></span> <span id="navProfile">Profile</span></a>
@@ -176,22 +177,81 @@
           <input type="text" id="title" required class="eco-input" placeholder="Brief title of the environmental issue" id="inputTitle"/>
         </div>
 
-        <!-- Description -->
+        <!-- Description with AI Analysis Trigger -->
         <div class="form-group">
-          <label class="form-label" id="labelDesc">Description</label>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.4rem; flex-wrap:wrap; gap:8px;">
+            <label class="form-label" id="labelDesc" style="margin-bottom:0;">Description</label>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button type="button" class="btn btn-secondary btn-sm" id="btnAiConfig" onclick="toggleAiModelConfigModal()" style="font-size:0.72rem; padding:4px 9px; background:rgba(255,255,255,0.06); border:1px solid var(--border-color); color:var(--text-secondary); border-radius:8px;" title="Configure AI Model / Gemini API Key">
+                <i class="fas fa-sliders-h"></i> AI Engine
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btnLiveRootCause" onclick="triggerLiveAiRootCause()" style="font-size:0.75rem; padding:4px 12px; background:linear-gradient(135deg, rgba(34,197,94,0.18), rgba(56,189,248,0.18)); border:1px solid rgba(34,197,94,0.45); color:var(--green-400); font-weight:700; border-radius:8px; box-shadow:0 0 12px rgba(34,197,94,0.2);">
+                <i class="fas fa-brain"></i> ⚡ Real-Time Fishbone (AI Model)
+              </button>
+            </div>
+          </div>
           <textarea id="description" required rows="4" class="eco-input" placeholder="Describe the environmental issue in detail — what, where, how severe..."></textarea>
+
+          <!-- Real-Time AI Generation Live Status Bar -->
+          <div id="aiLiveStatusBar" style="display:none; margin-top:0.75rem; background:rgba(15,23,42,0.9); border:1px solid rgba(34,197,94,0.4); border-radius:10px; padding:10px 14px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:0.78rem;">
+              <span id="aiLiveStatusText" style="color:var(--green-400); font-weight:700; display:flex; align-items:center; gap:6px;">
+                <i class="fas fa-spinner fa-spin"></i> Initializing real-time AI causal engine...
+              </span>
+              <span id="aiLiveStatusPercent" style="color:var(--text-muted); font-size:0.72rem;">0%</span>
+            </div>
+            <div style="height:4px; width:100%; background:var(--bg-surface); border-radius:999px; overflow:hidden;">
+              <div id="aiLiveProgressBar" style="height:100%; width:15%; background:linear-gradient(90deg, #16845B, #22C55E); border-radius:999px; transition:width 0.4s ease;"></div>
+            </div>
+          </div>
+
+          <!-- Embedded Real-Time Fishbone Studio Preview Box (Moderate Light Green Theme) -->
+          <div id="liveFishboneStudioContainer" style="display:none; margin-top:1rem; background:var(--bg-card); border:1.5px solid var(--border-color); border-radius:16px; padding:1.25rem; box-shadow:var(--shadow-md);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem; flex-wrap:wrap; gap:8px;">
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:1.1rem;">🐟</span>
+                <strong style="color:var(--text-primary); font-size:0.95rem;">Live AI Ishikawa Fishbone Diagram</strong>
+                <span id="liveAiModelBadge" style="font-size:0.7rem; background:rgba(22,132,91,0.12); color:#16845B; padding:2px 8px; border-radius:999px; font-weight:700;">AI Generated</span>
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="button" onclick="expandFishboneModal()" class="btn btn-secondary btn-sm" style="font-size:0.75rem; padding:4px 10px;">
+                  <i class="fas fa-expand"></i> Full Screen
+                </button>
+                <button type="button" onclick="document.getElementById('liveFishboneStudioContainer').style.display='none'" class="btn btn-secondary btn-sm" style="font-size:0.75rem; padding:4px 8px;">
+                  ✕ Hide
+                </button>
+              </div>
+            </div>
+            <div id="liveFishboneDiagramMount" style="overflow-x:auto; border-radius:12px;"></div>
+          </div>
         </div>
 
-        <!-- Image Upload -->
+        <!-- Image Upload: Dual Mode (Media vs GeoTag Camera) -->
         <div class="form-group">
           <label class="form-label" id="labelImage">Upload Photo Evidence</label>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.75rem;">
+            <button type="button" class="btn btn-secondary" id="btnChooseMedia" onclick="document.getElementById('image').click()" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:0.85rem; border-radius:10px; font-weight:600;">
+              <i class="fas fa-folder-open" style="color:#60a5fa; font-size:1.1rem;"></i>
+              <span>📁 Choose from Media</span>
+            </button>
+            <button type="button" class="btn btn-primary" id="btnOpenLiveCamera" onclick="triggerGeoTagCamera()" style="display:flex; align-items:center; justify-content:center; gap:8px; padding:0.85rem; border-radius:10px; font-weight:600; background:linear-gradient(135deg, #16a34a, #22c55e);">
+              <i class="fas fa-camera" style="font-size:1.1rem;"></i>
+              <span>📷 GeoTag Camera</span>
+            </button>
+          </div>
+
           <input type="file" id="image" accept="image/*" required style="display:none;"/>
-          <div class="preview-box" onclick="document.getElementById('image').click()" id="previewBox">
+
+          <div class="preview-box" id="previewBox" onclick="document.getElementById('image').click()">
             <div class="preview-placeholder" id="previewPlaceholder">
               <i class="fas fa-camera" style="font-size:2rem; margin-bottom:0.5rem; opacity:0.5;"></i>
-              <p>Click to upload photo</p>
-              <p style="font-size:0.75rem; margin-top:0.25rem;">Supports JPG, PNG, HEIC</p>
+              <p>Choose an image from media or take a live photo with GeoTag Camera</p>
+              <p style="font-size:0.75rem; margin-top:0.25rem;">Camera stamps exact GPS coordinates, address, and timestamp directly onto the photo</p>
             </div>
+          </div>
+
+          <div id="geotagStatusBadge" style="display:none; margin-top:0.6rem; font-size:0.82rem; padding:8px 12px; border-radius:8px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:var(--green-400);">
+            <i class="fas fa-check-circle"></i> <strong>Verified GeoTag Stamp Applied:</strong> Photo embedded with live GPS coordinates, locality, and timestamp.
           </div>
         </div>
 
@@ -259,13 +319,264 @@
     document.getElementById('image').addEventListener('change', (e) => {
       const file = e.target.files[0];
       const box = document.getElementById('previewBox');
+      const badge = document.getElementById('geotagStatusBadge');
       if (file) {
         const url = URL.createObjectURL(file);
         box.innerHTML = `<img src="${url}" alt="Preview" style="width:100%;height:220px;object-fit:cover;border-radius:10px;"/>`;
+        if (badge && !file.name.startsWith('geotagged_')) {
+          badge.style.display = 'none';
+        }
       } else {
         box.innerHTML = document.getElementById('previewPlaceholder').outerHTML;
+        if (badge) badge.style.display = 'none';
       }
     });
+
+    // ----------------------------------------------------
+    // GeoTag Camera Trigger
+    // ----------------------------------------------------
+    function triggerGeoTagCamera() {
+      if (typeof window.openGeoTagCamera !== 'function') {
+        alert('Camera module loading. Please try again.');
+        return;
+      }
+
+      window.openGeoTagCamera({
+        onPhotoCaptured: (res) => {
+          // Assign file to file input using DataTransfer
+          try {
+            const dt = new DataTransfer();
+            dt.items.add(res.file);
+            document.getElementById('image').files = dt.files;
+          } catch (e) {
+            console.warn("DataTransfer assignment notice:", e);
+          }
+
+          // Show stamped preview
+          const box = document.getElementById('previewBox');
+          box.innerHTML = `<img src="${res.dataUrl}" alt="GeoTagged Evidence" style="width:100%;height:220px;object-fit:cover;border-radius:10px;"/>`;
+
+          // Display verified badge
+          const badge = document.getElementById('geotagStatusBadge');
+          if (badge) {
+            badge.style.display = 'block';
+            badge.innerHTML = `<i class="fas fa-check-circle"></i> <strong>Verified GeoTag Stamp Applied:</strong> 📍 ${res.address.locality || 'Area'}, ${res.address.city} · 🌐 ${res.coords.lat.toFixed(5)}, ${res.coords.lng.toFixed(5)}`;
+          }
+
+          // Populate form fields automatically
+          if (res.coords) {
+            userLat = res.coords.lat;
+            userLng = res.coords.lng;
+            document.getElementById('issueLatitude').value = res.coords.lat.toFixed(6);
+            document.getElementById('issueLongitude').value = res.coords.lng.toFixed(6);
+          }
+          if (res.address) {
+            if (res.address.locality) document.getElementById('locality').value = res.address.locality;
+            if (res.address.city) document.getElementById('city').value = res.address.city;
+            if (res.address.state) document.getElementById('state').value = res.address.state;
+          }
+          showToast(`📸 GeoTagged photo captured with coordinates: ${res.coords.lat.toFixed(4)}, ${res.coords.lng.toFixed(4)}`);
+        }
+      });
+    }
+
+    // ----------------------------------------------------
+    // Real-Time AI Root Cause Analysis (Gemini + LangChain + Animated Fishbone)
+    // ----------------------------------------------------
+    window.currentLiveFishboneAnalysis = null;
+
+    function toggleAiModelConfigModal() {
+      let modal = document.getElementById('aiConfigModal');
+      if (modal) { modal.remove(); return; }
+
+      const currentKey = localStorage.getItem('ecovoice_gemini_key') || '';
+      modal = document.createElement('div');
+      modal.id = 'aiConfigModal';
+      modal.className = 'modal-overlay';
+      modal.style.cssText = 'position:fixed; inset:0; background:rgba(0,0,0,0.85); backdrop-filter:blur(8px); z-index:999999; display:flex; align-items:center; justify-content:center; padding:1.5rem;';
+      modal.innerHTML = `
+        <div style="background:var(--bg-card); border:1.5px solid rgba(34,197,94,0.4); border-radius:18px; max-width:520px; width:100%; padding:1.75rem; box-shadow:0 25px 60px rgba(0,0,0,0.8); position:relative;">
+          <button onclick="document.getElementById('aiConfigModal').remove()" style="position:absolute; top:1rem; right:1rem; background:rgba(255,255,255,0.08); border:none; color:var(--text-muted); width:32px; height:32px; border-radius:50%; font-size:1rem; cursor:pointer;">✕</button>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:1rem;">
+            <span style="font-size:1.5rem;">🤖</span>
+            <div>
+              <h3 style="margin:0; font-size:1.15rem; color:var(--text-primary);">AI Model Configuration</h3>
+              <p style="margin:2px 0 0; font-size:0.78rem; color:var(--text-muted);">Real-time root cause analysis &amp; fishbone drawing</p>
+            </div>
+          </div>
+          <p style="font-size:0.85rem; color:var(--text-secondary); line-height:1.5; margin-bottom:1rem;">
+            EcoVoice includes a <strong>built-in LangChain Environmental Semantic Model</strong> that runs instantly out-of-the-box. You can also provide an optional <strong>Google Gemini API Key</strong> to activate cloud LLM causal reasoning.
+          </p>
+          <div style="margin-bottom:1.25rem;">
+            <label style="display:block; font-size:0.8rem; font-weight:700; color:var(--text-secondary); margin-bottom:6px;">Google Gemini API Key (Optional)</label>
+            <input type="password" id="inputGeminiKey" class="eco-input" placeholder="AIzaSy..." value="${escapeHtml(currentKey)}" style="font-family:monospace; font-size:0.85rem;"/>
+            <span style="display:block; font-size:0.72rem; color:var(--text-muted); margin-top:4px;">Keys are stored locally in your browser and used only for real-time analysis requests.</span>
+          </div>
+          <div style="display:flex; justify-content:flex-end; gap:8px;">
+            <button onclick="localStorage.removeItem('ecovoice_gemini_key'); document.getElementById('inputGeminiKey').value=''; showToast('Reset to built-in LangChain engine'); document.getElementById('aiConfigModal').remove();" class="btn btn-secondary btn-sm">Use Built-in Engine</button>
+            <button onclick="const k=document.getElementById('inputGeminiKey').value.trim(); if(k){localStorage.setItem('ecovoice_gemini_key', k); showToast('✅ Gemini API Key saved');}else{localStorage.removeItem('ecovoice_gemini_key'); showToast('Using built-in LangChain engine');} document.getElementById('aiConfigModal').remove();" class="btn btn-primary btn-sm">Save &amp; Apply</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    async function triggerLiveAiRootCause() {
+      const title = document.getElementById('title').value.trim() || 'Civic Environmental Issue';
+      const description = document.getElementById('description').value.trim() || 'Severe pollution observed affecting public health and neighborhood ecosystem.';
+      const locality = document.getElementById('locality').value.trim() || 'Central Ward';
+      const city = document.getElementById('city').value.trim() || 'Pune';
+      const state = document.getElementById('state').value.trim() || 'Maharashtra';
+      const lat = parseFloat(document.getElementById('issueLatitude').value) || userLat || 18.5204;
+      const lng = parseFloat(document.getElementById('issueLongitude').value) || userLng || 73.8567;
+      const apiKey = localStorage.getItem('ecovoice_gemini_key') || '';
+
+      const btn = document.getElementById('btnLiveRootCause');
+      const originalHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> AI Generating...`;
+
+      // Show real-time progress steps
+      const statusBar = document.getElementById('aiLiveStatusBar');
+      const statusText = document.getElementById('aiLiveStatusText');
+      const statusPercent = document.getElementById('aiLiveStatusPercent');
+      const progressBar = document.getElementById('aiLiveProgressBar');
+
+      if (statusBar) {
+        statusBar.style.display = 'block';
+        statusText.innerHTML = `<i class="fas fa-brain fa-spin"></i> Ingesting environmental report signals &amp; coordinates...`;
+        statusPercent.textContent = '25%';
+        progressBar.style.width = '25%';
+      }
+
+      setTimeout(() => {
+        if (statusBar) {
+          statusText.innerHTML = `<i class="fas fa-microchip fa-spin"></i> Running AI Model 6M Ishikawa decomposition in real-time...`;
+          statusPercent.textContent = '65%';
+          progressBar.style.width = '65%';
+        }
+      }, 400);
+
+      try {
+        const res = await fetch('/api/ai/root-cause', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(apiKey ? { 'x-gemini-key': apiKey } : {})
+          },
+          body: JSON.stringify({
+            title,
+            description,
+            category: selectedCategory,
+            locality,
+            city,
+            state,
+            issueLatitude: lat,
+            issueLongitude: lng,
+            apiKey: apiKey
+          })
+        });
+
+        if (statusBar) {
+          statusText.innerHTML = `<i class="fas fa-pen-nib fa-spin"></i> Drawing fishbone bones and causal branches live...`;
+          statusPercent.textContent = '95%';
+          progressBar.style.width = '95%';
+        }
+
+        const data = await res.json();
+        if (data.success && data.analysis) {
+          window.currentLiveFishboneAnalysis = data.analysis;
+
+          // Render inside inline preview box on create.html
+          const studioContainer = document.getElementById('liveFishboneStudioContainer');
+          const mount = document.getElementById('liveFishboneDiagramMount');
+          const badge = document.getElementById('liveAiModelBadge');
+
+          if (studioContainer && mount && window.renderFishboneSVG) {
+            badge.textContent = data.analysis.modelUsed || 'Real-Time AI';
+            mount.innerHTML = window.renderFishboneSVG(data.analysis, { animate: true, diagramId: 'inline-create-fishbone' });
+            studioContainer.style.display = 'block';
+            studioContainer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+
+          if (statusBar) {
+            statusText.innerHTML = `<i class="fas fa-check-circle" style="color:#4ade80;"></i> Fishbone diagram drawn live in real time!`;
+            statusPercent.textContent = '100%';
+            progressBar.style.width = '100%';
+            setTimeout(() => { statusBar.style.display = 'none'; }, 2500);
+          }
+
+          // Also launch full interactive modal
+          showAiFishboneModal(data.analysis);
+        } else {
+          alert('Could not generate AI root cause: ' + (data.error || 'Server error'));
+          if (statusBar) statusBar.style.display = 'none';
+        }
+      } catch (err) {
+        console.error("AI Root Cause Error:", err);
+        alert('Network error connecting to AI causal engine.');
+        if (statusBar) statusBar.style.display = 'none';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHtml;
+      }
+    }
+
+    function expandFishboneModal() {
+      if (window.currentLiveFishboneAnalysis) {
+        showAiFishboneModal(window.currentLiveFishboneAnalysis);
+      }
+    }
+
+    function showAiFishboneModal(analysis, isAfterSubmit = false, reportId = null) {
+      window.currentLiveFishboneAnalysis = analysis;
+      let modal = document.getElementById('aiFishboneModal');
+      if (modal) modal.remove();
+
+      modal = document.createElement('div');
+      modal.id = 'aiFishboneModal';
+      modal.className = 'modal-overlay';
+      modal.style.cssText = `
+        position:fixed; inset:0; background:rgba(0,0,0,0.88); backdrop-filter:blur(8px);
+        z-index:999999; display:flex; align-items:center; justify-content:center; padding:1.5rem;
+      `;
+
+      modal.innerHTML = `
+        <div style="background:var(--bg-card); border:1.5px solid rgba(34,197,94,0.4); border-radius:20px; max-width:980px; width:100%; max-height:92vh; overflow-y:auto; padding:2rem; box-shadow:0 25px 60px rgba(0,0,0,0.8); position:relative;">
+          <button onclick="document.getElementById('aiFishboneModal').remove(); ${isAfterSubmit ? "window.location.href='main.html';" : ""}"
+                  style="position:absolute; top:1.25rem; right:1.25rem; background:rgba(255,255,255,0.08); border:none; color:var(--text-muted); width:36px; height:36px; border-radius:50%; font-size:1.1rem; cursor:pointer; display:flex; align-items:center; justify-content:center;">
+            ✕
+          </button>
+
+          ${isAfterSubmit ? `
+            <div style="background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); border-radius:12px; padding:1rem 1.25rem; margin-bottom:1.25rem; display:flex; align-items:center; gap:12px;">
+              <span style="font-size:2rem;">🎉</span>
+              <div>
+                <strong style="color:var(--green-400); font-size:1.1rem;">Report Successfully Registered &amp; Escalated!</strong>
+                <p style="margin:2px 0 0; font-size:0.85rem; color:var(--text-secondary);">
+                  The AI environmental causal model has drawn this real-time Ishikawa Fishbone Analysis.
+                </p>
+              </div>
+            </div>
+          ` : ''}
+
+          ${window.renderFishboneModalContent ? window.renderFishboneModalContent(analysis, reportId) : '<p>Fishbone content</p>'}
+
+          <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:1.5rem; border-top:1px solid rgba(255,255,255,0.08); padding-top:1rem;">
+            ${isAfterSubmit ? `
+              <a href="main.html?reportId=${reportId || ''}" class="btn btn-primary btn-lg" style="text-decoration:none;">
+                <i class="fas fa-arrow-right"></i> View in Community Feed
+              </a>
+            ` : `
+              <button onclick="document.getElementById('aiFishboneModal').remove()" class="btn btn-primary">
+                <i class="fas fa-check"></i> Continue Reporting
+              </button>
+            `}
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
 
     // Geolocation with reverse geocoding
     navigator.geolocation.getCurrentPosition(async (pos) => {
@@ -504,9 +815,14 @@
         const res = await fetch('/report', { method: 'POST', body: formData });
         const data = await res.json();
         if (res.ok) {
-          msgDiv.innerHTML = `<div style="background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); color:var(--green-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">
-            ✅ ${data.message} — Redirecting to feed...</div>`;
-          setTimeout(() => window.location.href = 'main.html', 2000);
+          msgDiv.innerHTML = `<div style="background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:var(--green-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">
+            ✅ ${data.message} — Opening Real-Time AI Root Cause Analysis...</div>`;
+          btn.disabled = false; btnText.textContent = 'Report Submitted';
+          if (data.aiAnalysis) {
+            showAiFishboneModal(data.aiAnalysis, true, data.reportId);
+          } else {
+            setTimeout(() => window.location.href = `main.html?reportId=${data.reportId || ''}`, 1500);
+          }
         } else {
           msgDiv.innerHTML = `<div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); color:var(--red-400); padding:0.875rem; border-radius:10px; font-size:0.875rem;">❌ ${data.message}</div>`;
           btn.disabled = false; btnText.textContent = 'Submit Report';
@@ -646,5 +962,31 @@
       if (theme === 'light') document.body.classList.add('light');
     };
   </script>
+  <nav class="eco-bottom-nav" aria-label="Mobile Navigation">
+    <a href="main.html" class="eco-bottom-nav-link">
+      <i class="fas fa-home"></i>
+      <span>Home</span>
+    </a>
+    <a href="map-view.html" class="eco-bottom-nav-link">
+      <i class="fas fa-map-marked-alt"></i>
+      <span>Map</span>
+    </a>
+    <a href="create.html" class="eco-bottom-nav-link active create-highlight">
+      <div class="nav-create-bubble">
+        <i class="fas fa-plus" style="font-size:1.1rem; color:#fff;"></i>
+      </div>
+      <span>Report</span>
+    </a>
+    <a href="ewaste.html" class="eco-bottom-nav-link">
+      <span class="nav-icon">♻️</span>
+      <span>E-Waste</span>
+    </a>
+    <a href="profile.html" class="eco-bottom-nav-link">
+      <i class="fas fa-user"></i>
+      <span>Profile</span>
+    </a>
+  </nav>
+  <script src="js/fishbone-generator.js"></script>
+  <script src="js/geotag-camera.js"></script>
 </body>
 </html>

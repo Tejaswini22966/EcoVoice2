@@ -6,6 +6,7 @@ const cors = require("cors");
 const bcrypt = require("bcrypt");
 const ExifReader = require('exifreader');
 const fs = require('fs');
+const { analyzeRootCauseRealtime } = require('./ai-root-cause.js');
 
 // Helper: validate MongoDB ObjectId to prevent CastError crashes
 const isValidObjectId = (id) => mongoose.Types.ObjectId.isValid(id) && (String(new mongoose.Types.ObjectId(id)) === String(id));
@@ -15,6 +16,15 @@ const app = express();
 // Middleware
 app.use(express.json());
 app.use(cors());
+
+// Security headers
+app.use((req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("X-XSS-Protection", "1; mode=block");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+});
 
 // Static folders
 app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
@@ -150,6 +160,7 @@ const reportSchema = new mongoose.Schema({
     locationAddress: { type: String, default: '' },
     hasGeoTag: { type: Boolean, default: false },
     exifData: Object,
+    aiAnalysis: Object,
     createdAt: { type: Date, default: Date.now }
 });
 
@@ -1025,6 +1036,27 @@ app.post("/report", upload.single("image"), async (req, res) => {
         const finalState = (state || 'Maharashtra').trim();
         const finalAddress = (locationAddress || `${finalLocality}, ${finalCity}, ${finalState}`).trim();
 
+        // Real-time LangChain AI Root Cause Analysis
+        let aiAnalysisResult = null;
+        try {
+            const aiRes = await analyzeRootCauseRealtime({
+                title: title.trim(),
+                description: description.trim(),
+                category: category || 'waste_dumping',
+                locality: finalLocality,
+                city: finalCity,
+                state: finalState,
+                latitude: finalIssueLatitude,
+                longitude: finalIssueLongitude,
+                image: imageFilename
+            });
+            if (aiRes && aiRes.success) {
+                aiAnalysisResult = aiRes.analysis;
+            }
+        } catch (aiErr) {
+            console.warn("Real-time AI analysis notice:", aiErr.message);
+        }
+
         const newReport = new Report({
             title: title.trim(),
             description: description.trim(),
@@ -1041,7 +1073,8 @@ app.post("/report", upload.single("image"), async (req, res) => {
             userEmail: normalizedEmail,
             status: 'unsolved',
             hasGeoTag: exifData.hasGPS || (issueLatitude && issueLongitude ? true : false),
-            exifData
+            exifData,
+            aiAnalysis: aiAnalysisResult
         });
 
         await newReport.save();
@@ -1053,6 +1086,7 @@ app.post("/report", upload.single("image"), async (req, res) => {
             message: "Report uploaded successfully",
             reportId: newReport._id,
             report: newReport,
+            aiAnalysis: aiAnalysisResult,
             geoTagVerified: exifData.hasGPS,
             locationSource
         });
@@ -1245,6 +1279,447 @@ app.get("/analytics/severity", async (req, res) => {
     } catch (error) {
         console.error("Severity analytics error:", error);
         res.status(500).json({ message: "Analytics computation error" });
+    }
+});
+
+// ============================================================
+// FEATURE 1: Statistical Analysis of All Regions
+// Returns: Total complaints per region, most affected problem (percentage-wise),
+// complete sorted category breakdown, status breakdown, and overall summary.
+// ============================================================
+async function computeRegionalStatistics(req, res) {
+    try {
+        const allReports = await Report.find();
+
+        const categoryLabels = {
+            'air_pollution': 'Air Pollution & Smog',
+            'water_pollution': 'Water Contamination & Toxic Effluent',
+            'waste_dumping': 'Illegal Waste & Plastic Dumping',
+            'deforestation': 'Deforestation & Tree Felling',
+            'noise_pollution': 'Noise Pollution',
+            'soil_contamination': 'Soil Contamination & Erosion',
+            'wildlife_harm': 'Wildlife & Habitat Harm',
+            'other': 'Other Environmental Hazards'
+        };
+
+        const categoryIcons = {
+            'air_pollution': '🌫️',
+            'water_pollution': '💧',
+            'waste_dumping': '🗑️',
+            'deforestation': '🌳',
+            'noise_pollution': '🔊',
+            'soil_contamination': '🌍',
+            'wildlife_harm': '🦅',
+            'other': '⚠️'
+        };
+
+        const categoryColors = {
+            'air_pollution': '#94a3b8',
+            'water_pollution': '#60a5fa',
+            'waste_dumping': '#f87171',
+            'deforestation': '#4ade80',
+            'noise_pollution': '#fbbf24',
+            'soil_contamination': '#c084fc',
+            'wildlife_harm': '#34d399',
+            'other': '#cbd5e1'
+        };
+
+        const regionMap = {};
+
+        allReports.forEach(r => {
+            const rawLocality = (r.locality || '').trim();
+            const rawCity = (r.city || '').trim();
+            const state = (r.state || 'Maharashtra').trim();
+
+            // Formulate standard region key
+            const regionName = rawCity || rawLocality || 'Pune';
+            const subArea = rawLocality && rawLocality !== regionName ? rawLocality : '';
+
+            if (!regionMap[regionName]) {
+                regionMap[regionName] = {
+                    regionName,
+                    state,
+                    subAreas: new Set(),
+                    reports: [],
+                    lat: r.issueLatitude || r.latitude || 18.5204,
+                    lng: r.issueLongitude || r.longitude || 73.8567
+                };
+            }
+            if (subArea) regionMap[regionName].subAreas.add(subArea);
+            regionMap[regionName].reports.push(r);
+        });
+
+        // Overall category tallies
+        const overallCategoryCounts = {};
+
+        const regions = Object.values(regionMap).map(reg => {
+            const catCounts = {};
+            let totalVotes = 0;
+            let escalatedCount = 0;
+            let solvedCount = 0;
+            let inProgressCount = 0;
+            let unsolvedCount = 0;
+
+            reg.reports.forEach(rp => {
+                const cat = rp.category || 'waste_dumping';
+                catCounts[cat] = (catCounts[cat] || 0) + 1;
+                overallCategoryCounts[cat] = (overallCategoryCounts[cat] || 0) + 1;
+                totalVotes += (rp.votes || 0);
+
+                if (rp.escalated || (rp.votes || 0) > 10) escalatedCount++;
+                if (rp.status === 'solved') solvedCount++;
+                else if (rp.status === 'in-progress') inProgressCount++;
+                else unsolvedCount++;
+            });
+
+            const total = reg.reports.length;
+
+            // Compute exact percentage for each problem category
+            const breakdown = Object.keys(catCounts).map(cat => {
+                const count = catCounts[cat];
+                const percentage = total > 0 ? parseFloat(((count / total) * 100).toFixed(1)) : 0;
+                return {
+                    category: cat,
+                    label: categoryLabels[cat] || cat,
+                    icon: categoryIcons[cat] || '⚠️',
+                    color: categoryColors[cat] || '#22c55e',
+                    count,
+                    percentage
+                };
+            }).sort((a, b) => b.count - a.count || b.percentage - a.percentage);
+
+            const mostAffected = breakdown[0] || {
+                category: 'waste_dumping',
+                label: 'Illegal Waste & Plastic Dumping',
+                icon: '🗑️',
+                color: '#f87171',
+                count: 0,
+                percentage: 0
+            };
+
+            // Severity level calculation
+            let severityLevel = 'Moderate';
+            let severityColor = '#f59e0b';
+            if (escalatedCount > 0 || mostAffected.percentage >= 60 || total >= 8) {
+                severityLevel = 'Critical';
+                severityColor = '#ef4444';
+            } else if (total >= 4 || mostAffected.percentage >= 40) {
+                severityLevel = 'High';
+                severityColor = '#f97316';
+            }
+
+            return {
+                region: reg.regionName,
+                state: reg.state,
+                subAreas: Array.from(reg.subAreas),
+                totalComplaints: total,
+                mostAffectedProblem: {
+                    category: mostAffected.category,
+                    label: mostAffected.label,
+                    icon: mostAffected.icon,
+                    percentage: mostAffected.percentage,
+                    count: mostAffected.count
+                },
+                breakdown,
+                statusCounts: {
+                    unsolved: unsolvedCount,
+                    inProgress: inProgressCount,
+                    solved: solvedCount,
+                    escalated: escalatedCount
+                },
+                totalVotes,
+                severityLevel,
+                severityColor,
+                coords: { lat: reg.lat, lng: reg.lng },
+                municipalCorp: `${reg.regionName} Municipal Corporation`
+            };
+        }).sort((a, b) => b.totalComplaints - a.totalComplaints);
+
+        // Locality / Ward-level breakdown
+        const localityMap = {};
+        allReports.forEach(r => {
+            const locName = (r.locality || r.city || 'Central Area').trim();
+            const cityName = (r.city || 'Pune').trim();
+            const stateName = (r.state || 'Maharashtra').trim();
+
+            if (!localityMap[locName]) {
+                localityMap[locName] = {
+                    locality: locName,
+                    city: cityName,
+                    state: stateName,
+                    reports: [],
+                    lat: r.issueLatitude || r.latitude || 18.5204,
+                    lng: r.issueLongitude || r.longitude || 73.8567
+                };
+            }
+            localityMap[locName].reports.push(r);
+        });
+
+        const localities = Object.values(localityMap).map(loc => {
+            const catCounts = {};
+            let totalVotes = 0;
+            let escalatedCount = 0;
+            let solvedCount = 0;
+            let inProgressCount = 0;
+            let unsolvedCount = 0;
+
+            loc.reports.forEach(rp => {
+                const cat = rp.category || 'waste_dumping';
+                catCounts[cat] = (catCounts[cat] || 0) + 1;
+                totalVotes += (rp.votes || 0);
+
+                if (rp.escalated || (rp.votes || 0) > 10) escalatedCount++;
+                if (rp.status === 'solved') solvedCount++;
+                else if (rp.status === 'in-progress') inProgressCount++;
+                else unsolvedCount++;
+            });
+
+            const total = loc.reports.length;
+            const breakdown = Object.keys(catCounts).map(cat => {
+                const count = catCounts[cat];
+                const percentage = total > 0 ? parseFloat(((count / total) * 100).toFixed(1)) : 0;
+                return {
+                    category: cat,
+                    label: categoryLabels[cat] || cat,
+                    icon: categoryIcons[cat] || '⚠️',
+                    color: categoryColors[cat] || '#22c55e',
+                    count,
+                    percentage
+                };
+            }).sort((a, b) => b.count - a.count || b.percentage - a.percentage);
+
+            const mostAffected = breakdown[0] || {
+                category: 'waste_dumping',
+                label: 'Illegal Waste & Plastic Dumping',
+                icon: '🗑️',
+                color: '#f87171',
+                count: 0,
+                percentage: 0
+            };
+
+            return {
+                locality: loc.locality,
+                city: loc.city,
+                state: loc.state,
+                totalComplaints: total,
+                mostAffectedProblem: {
+                    category: mostAffected.category,
+                    label: mostAffected.label,
+                    icon: mostAffected.icon,
+                    percentage: mostAffected.percentage,
+                    count: mostAffected.count
+                },
+                breakdown,
+                statusCounts: {
+                    unsolved: unsolvedCount,
+                    inProgress: inProgressCount,
+                    solved: solvedCount,
+                    escalated: escalatedCount
+                },
+                totalVotes,
+                coords: { lat: loc.lat, lng: loc.lng }
+            };
+        }).sort((a, b) => b.totalComplaints - a.totalComplaints);
+
+        // Calculate overall system-wide top problem
+        let overallTopProblem = 'waste_dumping';
+        let maxOverallCount = 0;
+        Object.entries(overallCategoryCounts).forEach(([c, cnt]) => {
+            if (cnt > maxOverallCount) {
+                maxOverallCount = cnt;
+                overallTopProblem = c;
+            }
+        });
+
+        const overallTotal = allReports.length;
+        const overallTopPercentage = overallTotal > 0 ? parseFloat(((maxOverallCount / overallTotal) * 100).toFixed(1)) : 0;
+
+        res.json({
+            summary: {
+                totalComplaints: overallTotal,
+                totalRegions: regions.length,
+                totalLocalities: localities.length,
+                highestAffectedRegion: regions[0] ? regions[0].region : 'None',
+                highestRegionComplaints: regions[0] ? regions[0].totalComplaints : 0,
+                overallDominantProblem: {
+                    category: overallTopProblem,
+                    label: categoryLabels[overallTopProblem] || overallTopProblem,
+                    icon: categoryIcons[overallTopProblem] || '⚠️',
+                    count: maxOverallCount,
+                    percentage: overallTopPercentage
+                },
+                computedAt: new Date().toISOString()
+            },
+            regions,
+            localities
+        });
+    } catch (err) {
+        console.error("Regional analytics computation error:", err);
+        res.status(500).json({ message: "Failed to compute regional analytics", error: err.message });
+    }
+}
+
+app.get("/api/analytics/regions", computeRegionalStatistics);
+app.get("/analytics/regions", computeRegionalStatistics);
+
+// ============================================================
+// FEATURE 2: Real-Time AI Root Cause Analysis (LangChain + Gemini + Fishbone)
+// ============================================================
+app.get("/api/ai/status", (req, res) => {
+    const hasGeminiKey = Boolean(process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
+    const hasOpenAiKey = Boolean(process.env.OPENAI_API_KEY);
+    res.json({
+        success: true,
+        engine: hasGeminiKey ? "Google Gemini 2.0 Flash" : (hasOpenAiKey ? "OpenAI gpt-4o-mini" : "LangChain Environmental AI Engine (Real-Time)"),
+        hasGeminiKey,
+        hasOpenAiKey,
+        architecture: "LangChain + Ishikawa 6M Decomposition",
+        realtime: true,
+        status: "operational"
+    });
+});
+
+app.post("/api/ai/root-cause", async (req, res) => {
+    try {
+        const { reportId, title, description, category, locality, city, state, issueLatitude, issueLongitude, apiKey } = req.body;
+        const resolvedApiKey = apiKey || req.headers['x-gemini-key'] || req.headers['x-api-key'] || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+
+        let payload = {
+            title,
+            description,
+            category,
+            locality,
+            city,
+            state,
+            issueLatitude,
+            issueLongitude,
+            apiKey: resolvedApiKey
+        };
+
+        // If reportId provided, load existing report details
+        let existingReport = null;
+        if (reportId && isValidObjectId(reportId)) {
+            existingReport = await Report.findById(reportId);
+            if (existingReport) {
+                payload = {
+                    title: existingReport.title,
+                    description: existingReport.description,
+                    category: existingReport.category,
+                    locality: existingReport.locality,
+                    city: existingReport.city,
+                    state: existingReport.state,
+                    issueLatitude: existingReport.issueLatitude || existingReport.latitude,
+                    issueLongitude: existingReport.issueLongitude || existingReport.longitude,
+                    image: existingReport.image,
+                    comments: existingReport.comments || [],
+                    apiKey: resolvedApiKey
+                };
+            }
+        }
+
+        const aiResult = await analyzeRootCauseRealtime(payload);
+
+        // If analyzing an existing report, persist the analysis to MongoDB
+        if (existingReport && aiResult.success && aiResult.analysis) {
+            existingReport.aiAnalysis = aiResult.analysis;
+            await existingReport.save();
+        }
+
+        res.json(aiResult);
+    } catch (err) {
+        console.error("AI Root Cause endpoint error:", err);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+app.get("/api/ai/root-cause/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ success: false, message: "Invalid report ID" });
+        }
+
+        const report = await Report.findById(id);
+        if (!report) {
+            return res.status(404).json({ success: false, message: "Report not found" });
+        }
+
+        // Check if report has a modern analysis (with fishboneBranches or fishbone)
+        if (report.aiAnalysis && (report.aiAnalysis.fishboneBranches || report.aiAnalysis.fishbone)) {
+            return res.json({ success: true, analysis: report.aiAnalysis, cached: true });
+        }
+
+        const resolvedApiKey = req.query.apiKey || req.headers['x-gemini-key'] || req.headers['x-api-key'] || process.env.GEMINI_API_KEY;
+
+        // Generate real-time analysis
+        const aiResult = await analyzeRootCauseRealtime({
+            title: report.title,
+            description: report.description,
+            category: report.category,
+            locality: report.locality,
+            city: report.city,
+            state: report.state,
+            issueLatitude: report.issueLatitude || report.latitude,
+            issueLongitude: report.issueLongitude || report.longitude,
+            image: report.image,
+            comments: report.comments || [],
+            apiKey: resolvedApiKey
+        });
+
+        if (aiResult.success && aiResult.analysis) {
+            report.aiAnalysis = aiResult.analysis;
+            await report.save();
+        }
+
+        res.json(aiResult);
+    } catch (err) {
+        console.error("GET AI Root Cause error:", err);
+        res.status(500).json({ success: false, error: err.message });
+    }
+});
+
+// Re-Analyze Root Cause with Latest Comments & Evidence
+app.post("/api/ai/root-cause/reanalyze/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+        if (!isValidObjectId(id)) {
+            return res.status(400).json({ success: false, message: "Invalid report ID" });
+        }
+
+        const report = await Report.findById(id);
+        if (!report) {
+            return res.status(404).json({ success: false, message: "Report not found" });
+        }
+
+        const resolvedApiKey = req.body?.apiKey || req.headers['x-gemini-key'] || req.headers['x-api-key'] || process.env.GEMINI_API_KEY;
+
+        const aiResult = await analyzeRootCauseRealtime({
+            title: report.title,
+            description: report.description,
+            category: report.category,
+            locality: report.locality,
+            city: report.city,
+            state: report.state,
+            issueLatitude: report.issueLatitude || report.latitude,
+            issueLongitude: report.issueLongitude || report.longitude,
+            image: report.image,
+            comments: report.comments || [],
+            apiKey: resolvedApiKey
+        });
+
+        if (aiResult.success && aiResult.analysis) {
+            report.aiAnalysis = aiResult.analysis;
+            await report.save();
+        }
+
+        res.json({
+            success: true,
+            message: "Root cause analysis refreshed with community evidence",
+            analysis: report.aiAnalysis
+        });
+    } catch (err) {
+        console.error("Re-analyze Root Cause error:", err);
+        res.status(500).json({ success: false, error: err.message });
     }
 });
 
@@ -2038,8 +2513,7 @@ async function verifyAuthorityAuth(req, res, next) {
 app.get("/api/worker/dashboard-stats", verifyWorkerAuth, async (req, res) => {
     try {
         const workerEmail = req.workerUser.email;
-        // Escalation rule: votes > 10
-        const baseFilter = { assignedTo: workerEmail, votes: { $gt: 10 } };
+        const baseFilter = { assignedTo: workerEmail };
 
         const [assignedTasks, pendingTasks, inProgress, awaitingVerification, completedTasks] = await Promise.all([
             // Active unresolved assigned
@@ -2075,8 +2549,7 @@ app.get("/api/worker/my-tasks", verifyWorkerAuth, async (req, res) => {
         const { status, category, priority, search } = req.query;
 
         let query = {
-            assignedTo: workerEmail,
-            votes: { $gt: 10 }
+            assignedTo: workerEmail
         };
 
         // Status filter
